@@ -7,7 +7,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/unit.test.js"
+    "test": "node --test tests/unit.test.js tests/public.test.js"
   },
   "engines": {
     "node": ">=20.0.0"

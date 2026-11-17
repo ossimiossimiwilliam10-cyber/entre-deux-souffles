@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-vulgarisation-herbier">
+  <title id="title-vulgarisation-herbier">Illustration façon herbier éditorial aux formes végétales terre cuite et sauge</title>
+  <defs>
+    <linearGradient id="herbier-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F9F5EE"/>
+      <stop offset="100%" stop-color="#F2EAE0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#herbier-bg)"/>
+  <rect x="24" y="24" width="752" height="452" rx="16" fill="none" stroke="#E2D7C9" stroke-width="2"/>
+  <rect x="34" y="34" width="732" height="432" rx="12" fill="none" stroke="#E2D7C9" stroke-width="1"/>
+  <circle cx="395" cy="252" r="142" fill="none" stroke="#5C534C" stroke-width="1.5" stroke-dasharray="4 7" stroke-opacity="0.45"/>
+  <path d="M180 390 C250 320 340 275 435 235 C515 202 585 162 635 110" fill="none" stroke="#5C534C" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M365 268 C335 200 352 135 405 108 C432 158 415 224 365 268 Z" fill="#B5543E" fill-opacity="0.32" stroke="#B5543E" stroke-width="1.5" stroke-opacity="0.5"/>
+  <path d="M430 238 C475 182 548 168 602 198 C568 250 495 270 430 238 Z" fill="#4E6E5D" fill-opacity="0.34" stroke="#4E6E5D" stroke-width="1.5" stroke-opacity="0.5"/>
+  <path d="M290 315 C235 265 222 195 256 150 C306 184 322 252 290 315 Z" fill="#A87032" fill-opacity="0.28" stroke="#A87032" stroke-width="1.5" stroke-opacity="0.45"/>
+  <path d="M385 262 C415 322 478 358 542 350 C524 294 460 256 385 262 Z" fill="#B5543E" fill-opacity="0.24"/>
+  <path d="M260 335 C288 378 345 398 398 386 C374 342 318 322 260 335 Z" fill="#4E6E5D" fill-opacity="0.28"/>
+  <circle cx="365" cy="268" r="6" fill="#5C534C" fill-opacity="0.65"/>
+  <circle cx="430" cy="238" r="5" fill="#B5543E" fill-opacity="0.75"/>
+  <circle cx="290" cy="315" r="5" fill="#4E6E5D" fill-opacity="0.75"/>
+  <circle cx="575" cy="145" r="4" fill="#A87032" fill-opacity="0.75"/>
+</svg>

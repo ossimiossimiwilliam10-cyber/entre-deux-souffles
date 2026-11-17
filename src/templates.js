@@ -1,0 +1,1043 @@
+import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
+
+export const COVER_PRESETS = Object.freeze([
+  {
+    id: 'aube-terracotta',
+    label: 'Aube terracotta',
+    imageUrl: '/assets/covers/aube-terracotta.svg',
+    alt: "Illustration d'une aube douce aux tons terre cuite et papier lin",
+  },
+  {
+    id: 'vulgarisation-herbier',
+    label: 'Herbier éditorial',
+    imageUrl: '/assets/covers/vulgarisation-herbier.svg',
+    alt: 'Illustration façon herbier éditorial aux formes végétales terre cuite et sauge',
+  },
+  {
+    id: 'repit-prune',
+    label: 'Crépuscule prune',
+    imageUrl: '/assets/covers/repit-prune.svg',
+    alt: 'Illustration apaisée de vagues calmes aux nuances prune et parchemin',
+  },
+  {
+    id: 'nuit-etoilee',
+    label: 'Nuit feutrée',
+    imageUrl: '/assets/covers/nuit-etoilee.svg',
+    alt: "Illustration d'une nuit feutrée éclairée d'une lueur chaude et de fines étoiles",
+  },
+  {
+    id: 'courbatures-ocre',
+    label: 'Chaleur ocre',
+    imageUrl: '/assets/covers/courbatures-ocre.svg',
+    alt: 'Illustration chaleureuse de courbes ocre miel et de tiges végétales',
+  },
+  {
+    id: 'vie-quotidienne',
+    label: 'Carnet du quotidien',
+    imageUrl: '/assets/covers/vie-quotidienne.svg',
+    alt: "Illustration intimiste d'un carnet ouvert, d'une tasse chaude et d'un brin de sauge",
+  },
+  {
+    id: 'sauge-espoir',
+    label: 'Horizon sauge',
+    imageUrl: '/assets/covers/sauge-espoir.svg',
+    alt: 'Illustration de feuilles de sauge déployées sur un horizon clair',
+  },
+]);
+
+const MOOD_LABELS = Object.freeze({
+  temoignage: 'Témoignage',
+  vulgarisation: 'Vulgarisation',
+  journal: 'Journal',
+  espoir: 'Éclairage & espoir',
+});
+
+const BOTANICAL_LEAF_SVG = `<svg class="brand__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <path d="M4 20C6 13 11 7 20 4C18 12 13 18 4 20Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M4 20C9 15 14 10 19 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+</svg>`;
+
+const BOTANICAL_DIVIDER_HTML = `<div class="botanical-divider" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none">
+    <path d="M12 20V6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M12 14C8.5 14 6 11.5 6 8.5C9 8.5 11.5 10.5 12 14Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.3"/>
+    <path d="M12 11C15.5 11 18 8.5 18 5.5C15 5.5 12.5 7.5 12 11Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.3"/>
+  </svg>
+</div>`;
+
+function formatFrenchDate(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') {
+    return '';
+  }
+  try {
+    const date = new Date(isoStr);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Europe/Paris',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+function isSensitiveArticle(article) {
+  return Boolean(article && (article.showSupportBanner === true || article.category === 'idees-sombres'));
+}
+
+function resolveSafeCover(cover, fallbackTitle) {
+  const safeUrl = sanitizeUrl(cover?.imageUrl, { allowExternal: false, strictLocalAsset: true })
+    || '/assets/covers/aube-terracotta.svg';
+  const safeAlt = cover?.alt || fallbackTitle || 'Illustration éditoriale';
+  return { url: safeUrl, alt: safeAlt };
+}
+
+function findCategory(categories, slug) {
+  if (!Array.isArray(categories)) {
+    return null;
+  }
+  return categories.find((cat) => cat && cat.slug === slug) || null;
+}
+
+function getSafeThemeHref(slug) {
+  return isSafeSlug(slug) ? `/themes/${escapeHtml(slug)}` : '/articles';
+}
+
+function getSafeArticleHref(slug) {
+  return isSafeSlug(slug) ? `/articles/${escapeHtml(slug)}` : '/articles';
+}
+
+function renderThemeBadge(categorySlug, categories, { asLink = false } = {}) {
+  const cat = findCategory(categories, categorySlug);
+  const label = cat ? cat.label : 'Carnet';
+  const safeSlugClass = isSafeSlug(categorySlug) ? ` theme-badge--${escapeHtml(categorySlug)}` : '';
+  if (asLink && isSafeSlug(categorySlug)) {
+    return `<a class="theme-badge${safeSlugClass}" href="${getSafeThemeHref(categorySlug)}">${escapeHtml(label)}</a>`;
+  }
+  return `<span class="theme-badge${safeSlugClass}">${escapeHtml(label)}</span>`;
+}
+
+export function renderBlocks(blocks, options = {}) {
+  if (!Array.isArray(blocks) || blocks.length === 0) {
+    return '';
+  }
+
+  const dropCapFirstParagraph = Boolean(options && options.dropCapFirstParagraph);
+  let usedDropCap = false;
+
+  return blocks
+    .map((block) => {
+      if (!block || typeof block !== 'object') {
+        return '';
+      }
+
+      switch (block.type) {
+        case 'paragraph': {
+          const text = typeof block.text === 'string' ? block.text.trim() : '';
+          if (!text) {
+            return '';
+          }
+          const useDropCap = dropCapFirstParagraph && !usedDropCap;
+          if (useDropCap) {
+            usedDropCap = true;
+          }
+          return `<p${useDropCap ? ' class="lead-dropcap"' : ''}>${formatInlineText(text, { lineBreaks: true })}</p>`;
+        }
+        case 'heading': {
+          const text = typeof block.text === 'string' ? block.text.trim() : '';
+          return text ? `<h2>${formatInlineText(text)}</h2>` : '';
+        }
+        case 'quote': {
+          const text = typeof block.text === 'string' ? block.text.trim() : '';
+          if (!text) {
+            return '';
+          }
+          const attribution = typeof block.attribution === 'string' && block.attribution.trim()
+            ? `<cite>${escapeHtml(block.attribution.trim())}</cite>`
+            : '';
+          return `<blockquote class="article-quote"><p>${formatInlineText(text, { lineBreaks: true })}</p>${attribution}</blockquote>`;
+        }
+        case 'callout': {
+          const title = typeof block.title === 'string' && block.title.trim()
+            ? `<h3>${escapeHtml(block.title.trim())}</h3>`
+            : '';
+          const body = typeof block.text === 'string' && block.text.trim()
+            ? `<p>${formatInlineText(block.text.trim(), { lineBreaks: true })}</p>`
+            : '';
+          return title || body ? `<aside class="article-callout">${title}${body}</aside>` : '';
+        }
+        case 'list': {
+          const items = Array.isArray(block.items)
+            ? block.items
+              .filter((item) => typeof item === 'string' && item.trim())
+              .map((item) => `<li>${formatInlineText(item.trim())}</li>`)
+              .join('')
+            : '';
+          return items ? `<ul class="article-list">${items}</ul>` : '';
+        }
+        case 'image': {
+          const safeUrl = sanitizeUrl(block.url, { allowExternal: false });
+          if (!safeUrl) {
+            return '';
+          }
+          const alt = escapeHtml(block.alt || '');
+          const caption = typeof block.caption === 'string' && block.caption.trim()
+            ? `<figcaption>${escapeHtml(block.caption.trim())}</figcaption>`
+            : '';
+          return `<figure class="article-image"><img src="${escapeHtml(safeUrl)}" alt="${alt}" loading="lazy">${caption}</figure>`;
+        }
+        default:
+          return '';
+      }
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+function renderArticleCard(article, categories) {
+  const cover = resolveSafeCover(article.cover, article.title);
+  const href = getSafeArticleHref(article.slug);
+  const dateLabel = formatFrenchDate(article.publishedAt || article.updatedAt || article.createdAt);
+  const readingTime = Number.isFinite(Number(article.readingTimeMinutes))
+    ? Math.max(1, Math.round(Number(article.readingTimeMinutes)))
+    : 1;
+  const sensitive = isSensitiveArticle(article);
+  const cat = findCategory(categories, article.category);
+  const searchIndex = [
+    article.title || '',
+    article.subtitle || '',
+    article.excerpt || '',
+    cat ? cat.label : '',
+    Array.isArray(article.tags) ? article.tags.join(' ') : '',
+  ].join(' ');
+
+  return `<article class="story-card" data-article-card data-search="${escapeHtml(searchIndex)}">
+  <a class="story-card__media" href="${href}" tabindex="-1" aria-hidden="true">
+    <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" loading="lazy">
+  </a>
+  <div class="story-card__body">
+    <div class="story-card__meta">
+      ${renderThemeBadge(article.category, categories, { asLink: true })}
+    </div>
+    <h3 class="story-card__title"><a href="${href}">${escapeHtml(article.title)}</a></h3>
+    ${article.excerpt ? `<p class="story-card__excerpt">${escapeHtml(article.excerpt)}</p>` : ''}
+    ${sensitive ? `<p class="story-card__sensitive">Aborde les pensées sombres (avec ressources d'aide)</p>` : ''}
+    <div class="story-card__footer">
+      <span>${dateLabel ? escapeHtml(dateLabel) : 'Carnet publié'}</span>
+      <span>${readingTime} min de lecture</span>
+    </div>
+  </div>
+</article>`;
+}
+
+function renderSupportBox({ id = 'soutien-3114', compact = false } = {}) {
+  return `<aside${id ? ` id="${escapeHtml(id)}"` : ''} class="support-banner" aria-labelledby="support-heading">
+  <h2 id="support-heading" class="support-banner__title">Vous n'êtes pas seule — des personnes formées peuvent vous écouter maintenant</h2>
+  <p>Quand la douleur physique et la fatigue morale deviennent trop lourdes, demander de l'aide est un droit, à toute heure du jour et de la nuit.</p>
+  <ul class="support-numbers">
+    <li><strong>3114</strong> — Numéro national de prévention du suicide : 24h/24 et 7j/7, appel gratuit et confidentiel (<a href="https://3114.fr" rel="noopener noreferrer">3114.fr</a>).</li>
+    <li><strong>09 72 39 40 50</strong> — S.O.S Amitié : écoute anonyme et bienveillante 24h/24 et 7j/7.</li>
+    ${compact ? '' : '<li><strong>0800 235 236</strong> — Fil Santé Jeunes (12–25 ans) : appel gratuit et anonyme, 7j/7 de 9h à 23h.</li>'}
+    <li><strong>15</strong> (SAMU) ou <strong>112</strong> — En cas d'urgence médicale ou de danger immédiat.</li>
+  </ul>
+  <p><a class="btn btn-soft" href="/ressources">Consulter toutes les ressources et associations</a></p>
+</aside>`;
+}
+
+function renderLayout({
+  pageTitle,
+  description = '',
+  activeNav = '',
+  isArticle = false,
+  isStaticExport = false,
+  site = {},
+  bodyHtml = '',
+}) {
+  const blogTitle = site.blogTitle || 'Entre deux souffles';
+  const tagline = site.tagline || '';
+  const authorName = site.authorName || 'Camille';
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+
+  const navItems = [
+    { key: 'home', href: '/', label: 'Accueil' },
+    { key: 'articles', href: '/articles', label: 'Les carnets' },
+    { key: 'comprendre', href: '/comprendre', label: 'Comprendre' },
+    { key: 'about', href: '/a-propos', label: 'Mon parcours' },
+    { key: 'resources', href: '/ressources', label: "Besoin d'aide ?", isHelp: true },
+  ];
+
+  const navHtml = navItems
+    .map((item) => {
+      const classes = ['nav-link'];
+      if (item.isHelp) {
+        classes.push('nav-link--help');
+      }
+      const ariaCurrent = activeNav === item.key ? ' aria-current="page"' : '';
+      return `<a class="${classes.join(' ')}" href="${item.href}"${ariaCurrent}>${escapeHtml(item.label)}</a>`;
+    })
+    .join('\n        ');
+
+  const categoryFooterLinks = categories
+    .filter((cat) => cat && isSafeSlug(cat.slug))
+    .map((cat) => `<li><a href="${getSafeThemeHref(cat.slug)}">${escapeHtml(cat.label)}</a></li>`)
+    .join('\n          ');
+
+  const adminLinkHtml = isStaticExport
+    ? ''
+    : '<a class="footer-admin-link" href="/admin">Espace d\'écriture</a>';
+
+  const progressHtml = isArticle
+    ? '<div class="reading-progress" aria-hidden="true"><div class="reading-progress__fill" data-reading-progress></div></div>\n  '
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="fr" data-reading-theme="papier" data-reading-size="standard">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(pageTitle)}</title>
+  ${description ? `<meta name="description" content="${escapeHtml(description)}">` : ''}
+  <link rel="stylesheet" href="/styles/main.css">
+  <script src="/scripts/blog.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Aller au contenu</a>
+  ${progressHtml}<header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/">
+        ${BOTANICAL_LEAF_SVG}
+        <span>${escapeHtml(blogTitle)}</span>
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Ouvrir le menu de navigation">
+        <span>Menu</span>
+      </button>
+      <nav id="site-nav" class="site-nav" data-nav-menu aria-label="Navigation principale">
+        ${navHtml}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="site-main">
+    ${bodyHtml}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-support-strip">
+        <p><strong>Besoin d'être écoutée ?</strong> En France, le <strong>3114</strong> répond 24h/24 et 7j/7 (gratuit et confidentiel). En urgence, composez le <strong>15</strong> ou le <strong>112</strong>.</p>
+        <a class="btn btn-soft" href="/ressources">Ressources &amp; aide</a>
+      </div>
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h2>${escapeHtml(blogTitle)}</h2>
+          ${tagline ? `<p>${escapeHtml(tagline)}</p>` : ''}
+          <p>Rédigé par ${escapeHtml(authorName)}. Ces pages partagent un vécu personnel et des repères accessibles : elles ne remplacent pas un avis médical.</p>
+        </div>
+        <div class="footer-col">
+          <h2>Thématiques</h2>
+          <ul class="footer-links">
+          ${categoryFooterLinks}
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>Navigation &amp; repères</h2>
+          <ul class="footer-links">
+            <li><a href="/">Accueil</a></li>
+            <li><a href="/articles">Tous les carnets</a></li>
+            <li><a href="/comprendre">Comprendre l'endométriose</a></li>
+            <li><a href="/a-propos">Mon parcours</a></li>
+            <li><a href="/ressources">Ressources et numéros d'aide</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>${escapeHtml(blogTitle)} — Sensibilisation et vécu autour de l'endométriose</p>
+        ${adminLinkHtml}
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
+`;
+}
+
+function renderHomePage({ site, articles }) {
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const published = Array.isArray(articles) ? articles : [];
+  const featuredArticle = published.find((a) => a && a.featured) || published[0] || null;
+  const recentArticles = published
+    .filter((a) => !featuredArticle || a.id !== featuredArticle.id)
+    .slice(0, 4);
+
+  const featuredHtml = featuredArticle
+    ? (() => {
+        const cover = resolveSafeCover(featuredArticle.cover, featuredArticle.title);
+        const href = getSafeArticleHref(featuredArticle.slug);
+        const dateLabel = formatFrenchDate(featuredArticle.publishedAt || featuredArticle.updatedAt);
+        const readingTime = Math.max(1, Math.round(Number(featuredArticle.readingTimeMinutes || 1)));
+        return `<section class="section-block" aria-labelledby="featured-heading">
+  <div class="section-heading">
+    <h2 id="featured-heading">À la une du carnet</h2>
+    <a href="/articles">Voir tous les carnets</a>
+  </div>
+  <article class="featured-story">
+    <a class="featured-story__media" href="${href}" tabindex="-1" aria-hidden="true">
+      <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}">
+    </a>
+    <div class="featured-story__body">
+      <div>${renderThemeBadge(featuredArticle.category, categories, { asLink: true })}</div>
+      <h3><a href="${href}">${escapeHtml(featuredArticle.title)}</a></h3>
+      ${featuredArticle.excerpt ? `<p>${escapeHtml(featuredArticle.excerpt)}</p>` : ''}
+      <div class="story-card__footer">
+        <span>${dateLabel ? escapeHtml(dateLabel) : 'Carnet à découvrir'} · ${readingTime} min de lecture</span>
+        <a class="btn btn-primary" href="${href}">Lire ce récit</a>
+      </div>
+    </div>
+  </article>
+</section>`;
+      })()
+    : '';
+
+  const themeRowsHtml = categories
+    .filter((cat) => cat && isSafeSlug(cat.slug))
+    .map((cat) => {
+      const count = published.filter((a) => a && a.category === cat.slug).length;
+      const countText = count === 1 ? '1 récit' : `${count} récits`;
+      return `<article class="theme-row theme-row--${escapeHtml(cat.slug)}">
+  <div class="theme-row__top">
+    <h3 class="theme-row__title"><a href="${getSafeThemeHref(cat.slug)}">${escapeHtml(cat.label)}</a></h3>
+    <span class="theme-row__count">${countText}</span>
+  </div>
+  ${cat.description ? `<p class="theme-row__desc">${escapeHtml(cat.description)}</p>` : ''}
+</article>`;
+    })
+    .join('\n');
+
+  const recentHtml = recentArticles.length > 0
+    ? `<section class="section-block" aria-labelledby="recent-heading">
+  <div class="section-heading">
+    <h2 id="recent-heading">Derniers carnets publiés</h2>
+    <a href="/articles">Explorer tout le catalogue</a>
+  </div>
+  <div class="story-grid">
+    ${recentArticles.map((art) => renderArticleCard(art, categories)).join('\n')}
+  </div>
+</section>`
+    : '';
+
+  return `<div class="container">
+  <section class="opening" aria-labelledby="home-title">
+    <div class="opening__copy">
+      <p class="eyebrow">Carnet de sensibilisation &amp; de vécu</p>
+      <h1 id="home-title">${escapeHtml(site.blogTitle || 'Entre deux souffles')}</h1>
+      <p class="lead">${escapeHtml(site.tagline || "Mettre des mots simples sur l'endométriose, expliquer la maladie sans jargon et montrer qu'on peut vivre avec.")}</p>
+      <div class="opening__actions">
+        <a class="btn btn-primary" href="/comprendre">Comprendre l'endométriose</a>
+        <a class="btn btn-secondary" href="/articles">Parcourir les carnets</a>
+      </div>
+    </div>
+    <aside class="opening__aside" aria-label="Repères clés">
+      <div class="opening__card">
+        <p class="eyebrow">Des repères concrets</p>
+        <p>L'endométriose dépasse largement la semaine des règles : fatigue profonde, manque de répit, courbatures et retentissement sur toute la vie.</p>
+        <div class="stat-pair">
+          <div>
+            <span class="stat-item__value">1 sur 10</span>
+            <span class="stat-item__label">femme concernée</span>
+          </div>
+          <div>
+            <span class="stat-item__value">~7 ans</span>
+            <span class="stat-item__label">d'errance diagnostique</span>
+          </div>
+        </div>
+        <a href="/a-propos">Découvrir mon parcours</a>
+      </div>
+    </aside>
+  </section>
+
+  ${featuredHtml}
+
+  ${BOTANICAL_DIVIDER_HTML}
+
+  <section class="section-block" aria-labelledby="themes-heading">
+    <div class="section-heading">
+      <h2 id="themes-heading">Six thématiques pour tout dire avec justesse</h2>
+    </div>
+    <div class="theme-ledger">
+      ${themeRowsHtml}
+    </div>
+  </section>
+
+  ${recentHtml}
+
+  <section class="section-block" aria-label="Soutien immédiat">
+    <div class="support-home-card">
+      <div class="support-home-card__copy">
+        <h2>Tu n'es pas seule face à la douleur</h2>
+        <p>Si l'épuisement devient trop lourd ou que des idées sombres s'installent, le <strong>3114</strong> écoute gratuitement et confidentiellement 24h/24 et 7j/7.</p>
+      </div>
+      <a class="btn btn-soft" href="/ressources">Trouver de l'aide maintenant</a>
+    </div>
+  </section>
+</div>`;
+}
+
+function renderArticlesPage({
+  site,
+  articles,
+  filteredArticles,
+  selectedCategory = '',
+  searchQuery = '',
+  isStaticExport = false,
+}) {
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const items = Array.isArray(filteredArticles) ? filteredArticles : (Array.isArray(articles) ? articles : []);
+  const activeCatObj = selectedCategory ? findCategory(categories, selectedCategory) : null;
+
+  const pillsHtml = [
+    `<a class="filter-pill${!selectedCategory ? ' is-active' : ''}" href="/articles"${!selectedCategory ? ' aria-current="true"' : ''}>Tous les récits</a>`,
+    ...categories
+      .filter((cat) => cat && isSafeSlug(cat.slug))
+      .map((cat) => {
+        const isActive = selectedCategory === cat.slug;
+        return `<a class="filter-pill${isActive ? ' is-active' : ''}" href="${getSafeThemeHref(cat.slug)}"${isActive ? ' aria-current="true"' : ''}>${escapeHtml(cat.label)}</a>`;
+      }),
+  ].join('\n      ');
+
+  const hasFilter = Boolean(selectedCategory || (searchQuery && searchQuery.trim()));
+  const countLabel = items.length === 1 ? '1 récit affiché' : `${items.length} récits affichés`;
+
+  const staticEmptyStateHtml = isStaticExport && items.length > 0
+    ? `\n<div class="empty-state" data-static-empty-state hidden>
+  <h2>Aucun carnet ne correspond à cette recherche</h2>
+  <p>Essayez un autre mot-clé (par exemple : répit, courbatures, diagnostic, travail) ou effacez votre recherche.</p>
+  <div class="empty-state__actions">
+    <button class="btn btn-primary" type="button" data-static-reset>Tout afficher</button>
+  </div>
+</div>`
+    : '';
+
+  const gridHtml = items.length > 0
+    ? `<div class="story-grid">\n${items.map((art) => renderArticleCard(art, categories)).join('\n')}\n</div>${staticEmptyStateHtml}`
+    : `<div class="empty-state">
+  <h2>Aucun carnet ne correspond à cette recherche</h2>
+  <p>Essayez un autre mot-clé (par exemple : répit, courbatures, diagnostic, travail) ou affichez tous les récits.</p>
+  <div class="empty-state__actions">
+    <a class="btn btn-primary" href="/articles">Tout afficher</a>
+  </div>
+</div>`;
+
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">Catalogue des publications</p>
+    <h1>Les carnets</h1>
+    <p class="lead">Récits de vécu, repères de vulgarisation et pistes concrètes pour mieux comprendre l'endométriose et vivre avec au quotidien.</p>
+  </header>
+
+  <section class="filter-bar" aria-label="Filtrer et rechercher dans les carnets">
+    <div class="filter-pills">
+      ${pillsHtml}
+    </div>
+    <form class="search-form" method="get" action="/articles" data-articles-filter-form${isStaticExport ? ' data-static-export="true"' : ''}>
+      ${selectedCategory ? `<input type="hidden" name="theme" value="${escapeHtml(selectedCategory)}">` : ''}
+      <input class="search-input" type="search" name="q" value="${escapeHtml(searchQuery || '')}" placeholder="Rechercher un mot, un symptôme, un thème..." aria-label="Rechercher dans les carnets">
+      <button class="btn btn-primary" type="submit">Rechercher</button>
+      ${hasFilter ? '<a class="btn btn-secondary" href="/articles">Tout afficher</a>' : ''}
+    </form>
+  </section>
+
+  <div class="search-summary">
+    <span data-articles-count>${escapeHtml(countLabel)}</span>
+    ${activeCatObj ? `<span>Thématique active : <strong>${escapeHtml(activeCatObj.label)}</strong></span>` : ''}
+  </div>
+
+  ${gridHtml}
+</div>`;
+}
+
+function renderThemePage({ site, category, themeArticles }) {
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const list = Array.isArray(themeArticles) ? themeArticles : [];
+  const catLabel = category?.label || 'Thématique';
+  const catDesc = category?.description || '';
+  const isDarkTheme = category?.slug === 'idees-sombres';
+
+  const siblingPills = [
+    `<a class="filter-pill" href="/articles">Tous les récits</a>`,
+    ...categories
+      .filter((cat) => cat && isSafeSlug(cat.slug))
+      .map((cat) => {
+        const isActive = category && cat.slug === category.slug;
+        return `<a class="filter-pill${isActive ? ' is-active' : ''}" href="${getSafeThemeHref(cat.slug)}"${isActive ? ' aria-current="true"' : ''}>${escapeHtml(cat.label)}</a>`;
+      }),
+  ].join('\n      ');
+
+  const contentHtml = list.length > 0
+    ? `<div class="story-grid">\n${list.map((art) => renderArticleCard(art, categories)).join('\n')}\n</div>`
+    : `<div class="empty-state">
+  <h2>Aucun récit publié dans cette thématique pour le moment</h2>
+  <p>Les prochains carnets viendront bientôt nourrir cette rubrique.</p>
+  <div class="empty-state__actions">
+    <a class="btn btn-primary" href="/articles">Voir tous les carnets</a>
+  </div>
+</div>`;
+
+  return `<div class="container">
+  <header class="page-header">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+      <a href="/">Accueil</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <a href="/articles">Les carnets</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <span>${escapeHtml(catLabel)}</span>
+    </nav>
+    <h1>${escapeHtml(catLabel)}</h1>
+    ${catDesc ? `<p class="lead">${escapeHtml(catDesc)}</p>` : ''}
+  </header>
+
+  <div class="filter-pills" style="margin-bottom: 1.75rem;">
+    ${siblingPills}
+  </div>
+
+  ${isDarkTheme ? renderSupportBox({ id: 'soutien-theme-3114', compact: true }) : ''}
+
+  ${contentHtml}
+</div>`;
+}
+
+function renderSingleArticlePage({ site, articles, article }) {
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const allPublished = Array.isArray(articles) ? articles : [];
+  const cat = findCategory(categories, article.category);
+  const cover = resolveSafeCover(article.cover, article.title);
+  const dateLabel = formatFrenchDate(article.publishedAt || article.updatedAt || article.createdAt);
+  const readingTime = Math.max(1, Math.round(Number(article.readingTimeMinutes || 1)));
+  const moodLabel = MOOD_LABELS[article.mood] || 'Carnet';
+  const sensitive = isSensitiveArticle(article);
+
+  const currentIndex = allPublished.findIndex((a) => a && a.slug === article.slug);
+  const prevArticle = currentIndex > 0 ? allPublished[currentIndex - 1] : null;
+  const nextArticle = currentIndex >= 0 && currentIndex < allPublished.length - 1 ? allPublished[currentIndex + 1] : null;
+  const relatedArticles = allPublished
+    .filter((a) => a && a.slug !== article.slug)
+    .sort((a, b) => {
+      const aSame = a.category === article.category ? 0 : 1;
+      const bSame = b.category === article.category ? 0 : 1;
+      return aSame - bSame;
+    })
+    .slice(0, 2);
+
+  const sensitiveWarningHtml = sensitive
+    ? `<aside class="sensitive-warning" aria-label="Note de bienveillance">
+  <h2 class="sensitive-warning__title">Lecture sensible — prenez soin de vous</h2>
+  <p>Ce carnet aborde l'épuisement moral et les idées sombres qui peuvent accompagner la douleur chronique. Lisez-le à votre rythme, et n'hésitez pas à contacter le <strong>3114</strong> (24h/24, gratuit, confidentiel) si vous ressentez le besoin de parler.</p>
+  <p><a href="#soutien-3114">Accéder directement aux numéros d'écoute et de soutien</a></p>
+</aside>`
+    : '';
+
+  const tagsHtml = Array.isArray(article.tags) && article.tags.length > 0
+    ? `<ul class="tag-list" aria-label="Mots-clés">\n${article.tags
+        .filter((t) => typeof t === 'string' && t.trim())
+        .map((t) => `<li class="tag-pill"># ${escapeHtml(t.trim())}</li>`)
+        .join('\n')}\n</ul>`
+    : '';
+
+  const authorNoteHtml = article.authorNote
+    ? `<aside class="author-note-card" aria-label="Mot de l'autrice">
+  <p class="author-note-card__label">Mot de ${escapeHtml(site.authorName || 'Camille')}</p>
+  <p>${formatInlineText(article.authorNote, { lineBreaks: true })}</p>
+</aside>`
+    : '';
+
+  const prevNextHtml = prevArticle || nextArticle
+    ? `<nav class="article-nav-links" aria-label="Navigation entre les carnets">
+  ${prevArticle ? `<a class="article-nav-card" href="${getSafeArticleHref(prevArticle.slug)}"><span class="article-nav-card__dir">&larr; Récit plus récent</span><span class="article-nav-card__title">${escapeHtml(prevArticle.title)}</span></a>` : '<div></div>'}
+  ${nextArticle ? `<a class="article-nav-card" href="${getSafeArticleHref(nextArticle.slug)}"><span class="article-nav-card__dir">Récit précédent &rarr;</span><span class="article-nav-card__title">${escapeHtml(nextArticle.title)}</span></a>` : '<div></div>'}
+</nav>`
+    : '';
+
+  const relatedHtml = relatedArticles.length > 0
+    ? `<section class="related-section" aria-labelledby="related-heading">
+  <h2 id="related-heading">Pour continuer la lecture</h2>
+  <div class="related-grid">
+    ${relatedArticles.map((art) => renderArticleCard(art, categories)).join('\n')}
+  </div>
+</section>`
+    : '';
+
+  return `<div class="container">
+  <article class="reading-shell">
+    <header class="article-header">
+      <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="/">Accueil</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <a href="/articles">Les carnets</a>
+        ${cat ? `<span aria-hidden="true">&rsaquo;</span><a href="${getSafeThemeHref(cat.slug)}">${escapeHtml(cat.label)}</a>` : ''}
+      </nav>
+      <div class="article-header__meta">
+        ${renderThemeBadge(article.category, categories, { asLink: true })}
+        <span>${escapeHtml(moodLabel)}</span>
+        ${dateLabel ? `<span>· ${escapeHtml(dateLabel)}</span>` : ''}
+        <span>· ${readingTime} min de lecture</span>
+      </div>
+      <h1>${escapeHtml(article.title)}</h1>
+      ${article.subtitle ? `<p class="article-subtitle">${escapeHtml(article.subtitle)}</p>` : ''}
+    </header>
+
+    <section class="comfort-bar" aria-label="Confort de lecture">
+      <div class="comfort-group" role="group" aria-label="Taille du texte">
+        <span class="comfort-label">Taille :</span>
+        <button class="comfort-btn" type="button" data-comfort-size="standard" aria-pressed="true">Standard</button>
+        <button class="comfort-btn" type="button" data-comfort-size="agrandie" aria-pressed="false">Agrandie</button>
+      </div>
+      <div class="comfort-group" role="group" aria-label="Ambiance visuelle">
+        <span class="comfort-label">Ambiance :</span>
+        <button class="comfort-btn" type="button" data-comfort-theme="papier" aria-pressed="true">Papier</button>
+        <button class="comfort-btn" type="button" data-comfort-theme="sepia" aria-pressed="false">Sépia doux</button>
+        <button class="comfort-btn" type="button" data-comfort-theme="soir" aria-pressed="false">Soir feutré</button>
+      </div>
+    </section>
+
+    ${sensitiveWarningHtml}
+
+    <figure class="article-cover">
+      <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}">
+    </figure>
+
+    ${BOTANICAL_DIVIDER_HTML}
+
+    <div class="article-body" data-article-content>
+      ${renderBlocks(article.blocks, { dropCapFirstParagraph: true })}
+    </div>
+
+    ${authorNoteHtml}
+
+    ${sensitive ? renderSupportBox({ id: 'soutien-3114', compact: false }) : ''}
+
+    ${BOTANICAL_DIVIDER_HTML}
+
+    ${tagsHtml}
+
+    ${prevNextHtml}
+  </article>
+
+  <div class="reading-shell">
+    ${relatedHtml}
+  </div>
+</div>`;
+}
+
+function renderComprendrePage() {
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">Vulgarisation &amp; repères fiables</p>
+    <h1>Comprendre l'endométriose sans jargon</h1>
+    <p class="lead">Des repères simples et fiables pour mettre des mots sur une maladie fréquente, chronique et encore trop souvent banalisée.</p>
+  </header>
+
+  <div class="reading-shell">
+    <section class="stats-strip" aria-label="Chiffres clés">
+      <div class="stat-card">
+        <span class="stat-card__value">1 femme sur 10</span>
+        <p class="stat-card__desc">Proportion estimée de femmes en âge de procréer touchées par l'endométriose.</p>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__value">~7 ans</span>
+        <p class="stat-card__desc">Délai moyen constaté en France avant qu'un diagnostic ne soit posé.</p>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__value">Des endométrioses</span>
+        <p class="stat-card__desc">Chaque parcours est singulier, et l'intensité des douleurs ne dépend pas toujours de la taille des lésions.</p>
+      </div>
+    </section>
+
+    <div class="article-body">
+      <h2>Que se passe-t-il dans le corps ?</h2>
+      <p class="lead-dropcap">Chaque mois, la muqueuse qui tapisse l'intérieur de l'utérus — appelée endomètre — se prépare à une éventuelle grossesse puis s'évacue pendant les règles. Dans l'endométriose, des cellules semblables à cette muqueuse se développent en dehors de l'utérus : sur les ovaires, les ligaments du bassin, la paroi abdominale, parfois près de la vessie ou de l'intestin.</p>
+      <p>Sous l'effet des hormones du cycle, ces tissus réagissent et saignent localement sans pouvoir s'évacuer. L'organisme tente alors de nettoyer ce sang piégé, ce qui déclenche une réaction inflammatoire répétée mois après mois. Cette inflammation irrite les tissus et les nerfs voisins, et peut laisser des adhérences fibreuses qui tirent au moindre mouvement.</p>
+
+      <h2>Pourquoi ce n'est pas « juste des règles douloureuses »</h2>
+      <p>Une douleur qui empêche de travailler, d'étudier, de dormir ou de marcher normalement n'est jamais anodine. La maladie déborde très souvent la semaine des règles : douleurs pendant l'ovulation, fatigue inflammatoire profonde, courbatures et irradiations dans le bas du dos ou les jambes, troubles digestifs ou urinaires liés au cycle, douleurs lors des rapports profonds, et hypersensibilité du système nerveux après des mois d'alertes non soulagées.</p>
+
+      <aside class="article-callout">
+        <h3>Un repère essentiel</h3>
+        <p>Des douleurs répétées qui obligent à renoncer à sa journée méritent toujours d'être explorées avec sérieux. Même si un premier examen est rassurant, l'écoute attentive par un professionnel formé à l'endométriose reste primordiale.</p>
+      </aside>
+
+      <h2>Pour l'entourage : 5 gestes concrets pour aider vraiment</h2>
+    </div>
+
+    <ol class="gestures-list">
+      <li class="gesture-item">
+        <h3>1. Croire sa parole sans minimiser ni comparer</h3>
+        <p>Éviter les remarques comme « moi aussi mes règles me font mal parfois » ou « tu es sûre que ce n'est pas le stress ? ». Reconnaître que la douleur est réelle allège déjà une part du poids moral.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>2. Proposer une aide précise plutôt qu'une formule vague</h3>
+        <p>Au lieu de « dis-moi si tu as besoin », proposer concrètement : « Je passe déposer des courses ce soir ? » ou « Tu veux que je m'occupe de ce trajet ? ».</p>
+      </li>
+      <li class="gesture-item">
+        <h3>3. Accueillir les annulations de dernière minute sans rancune</h3>
+        <p>Répondre avec douceur (« Prends soin de toi, on reporte sans souci ») retire une immense culpabilité.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>4. S'informer par soi-même</h3>
+        <p>Lire quelques repères fiables pour lui éviter d'avoir à expliquer sa maladie de zéro à chaque nouvelle crise.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>5. Adapter les moments partagés à l'énergie du jour</h3>
+        <p>Privilégier un moment calme à la maison, une courte promenade ou un appel doux quand une longue sortie demande trop d'effort.</p>
+      </li>
+    </ol>
+
+    <div class="opening__actions" style="margin-top: 2rem;">
+      <a class="btn btn-primary" href="/themes/comprendre-endometriose">Lire les carnets de vulgarisation</a>
+      <a class="btn btn-secondary" href="/ressources">Voir les ressources et associations</a>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderAboutPage({ site }) {
+  const authorName = site.authorName || 'Camille';
+  const authorRole = site.authorRole || 'Autrice du carnet';
+  const authorBio = site.authorBio || '';
+  const aboutTitle = site.aboutTitle || 'Pourquoi ce carnet existe';
+
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">À propos</p>
+    <h1>${escapeHtml(aboutTitle)}</h1>
+  </header>
+
+  <div class="reading-shell">
+    <section class="author-card" aria-label="Présentation de l'autrice">
+      <p class="author-card__name">${escapeHtml(authorName)}</p>
+      <p class="author-card__role">${escapeHtml(authorRole)}</p>
+      ${authorBio ? `<p class="author-card__bio">${escapeHtml(authorBio)}</p>` : ''}
+    </section>
+
+    <div class="article-body">
+      ${renderBlocks(site.aboutBlocks, { dropCapFirstParagraph: true })}
+    </div>
+
+    <div class="opening__actions" style="margin-top: 2.25rem;">
+      <a class="btn btn-primary" href="/articles">Découvrir tous les carnets</a>
+      <a class="btn btn-secondary" href="/ressources">Ressources &amp; soutien</a>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderResourcesPage() {
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">Soutien, écoute &amp; associations</p>
+    <h1>Ressources, écoute et repères pour ne pas rester seule</h1>
+    <p class="lead">Quand la douleur dure trop longtemps ou que le moral s'épuise, demander du soutien est un réflexe de soin légitime, à toute heure.</p>
+  </header>
+
+  <section class="resources-urgent-panel" aria-labelledby="urgent-help-heading">
+    <h2 id="urgent-help-heading">Besoin d'écoute ou d'aide immédiate ?</h2>
+    <p>Si vous traversez une détresse morale, des idées noires ou une crise insupportable, ces lignes sont là pour vous répondre sans jugement.</p>
+    <div class="resources-grid">
+      <article class="resource-card">
+        <h3>3114 — Prévention du suicide</h3>
+        <span class="resource-phone">3114</span>
+        <p>Disponible <strong>24h/24 et 7j/7</strong>, appel <strong>gratuit</strong> et <strong>confidentiel</strong>. Des infirmiers et psychologues formés vous écoutent, pour vous ou pour un proche inquiet.</p>
+        <p><a href="https://3114.fr" rel="noopener noreferrer">Site officiel : 3114.fr</a></p>
+      </article>
+      <article class="resource-card">
+        <h3>Urgences médicales</h3>
+        <span class="resource-phone">15 ou 112</span>
+        <p>Le <strong>15</strong> (SAMU) ou le <strong>112</strong> (numéro d'urgence européen) sont joignables <strong>24h/24</strong> en cas de douleur aiguë inquiétante ou de danger immédiat.</p>
+      </article>
+      <article class="resource-card">
+        <h3>S.O.S Amitié</h3>
+        <span class="resource-phone">09 72 39 40 50</span>
+        <p>Écoute bienveillante, anonyme et sans jugement, disponible <strong>24h/24 et 7j/7</strong> (numéro non surtaxé).</p>
+        <p><a href="https://www.sosamitie.org" rel="noopener noreferrer">Site : sosamitie.org</a></p>
+      </article>
+      <article class="resource-card">
+        <h3>Fil Santé Jeunes (12–25 ans)</h3>
+        <span class="resource-phone">0800 235 236</span>
+        <p>Appel <strong>gratuit et anonyme</strong>, 7j/7 de 9h à 23h, pour parler de santé physique, mentale ou de mal-être.</p>
+        <p><a href="https://www.filsantejeunes.com" rel="noopener noreferrer">Site : filsantejeunes.com</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="assoc-heading">
+    <div class="section-heading">
+      <h2 id="assoc-heading">Associations et information fiable sur l'endométriose</h2>
+    </div>
+    <div class="resources-grid">
+      <article class="resource-card">
+        <h3>EndoFrance</h3>
+        <p>Association française de lutte contre l'endométriose animée par des patientes expertes : fiches médicales relues, groupes de parole et actions locales.</p>
+        <p><a href="https://www.endofrance.org" rel="noopener noreferrer">Consulter endofrance.org</a></p>
+      </article>
+      <article class="resource-card">
+        <h3>EndoMind</h3>
+        <p>Association engagée pour la sensibilisation du grand public, le soutien aux personnes concernées et le financement de la recherche.</p>
+        <p><a href="https://www.endomind.org" rel="noopener noreferrer">Consulter endomind.org</a></p>
+      </article>
+    </div>
+  </section>
+
+  ${BOTANICAL_DIVIDER_HTML}
+
+  <section class="reading-shell" aria-labelledby="prep-heading">
+    <h2 id="prep-heading">Repères doux pour préparer votre parcours de soin</h2>
+    <ol class="gestures-list">
+      <li class="gesture-item">
+        <h3>Tenir un petit carnet de symptômes sur 2 à 3 cycles</h3>
+        <p>Noter les dates, l'intensité de la douleur (de 1 à 10), les signes digestifs, urinaires ou musculaires, et ce qui empêche de dormir ou de travailler.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>Préparer deux ou trois questions avant la consultation</h3>
+        <p>Les écrire sur un papier aide à garder le fil même les jours de grande fatigue.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>Se faire accompagner si besoin</h3>
+        <p>Venir avec un proche de confiance permet parfois de mieux retenir les explications et de se sentir soutenue.</p>
+      </li>
+      <li class="gesture-item">
+        <h3>Oser demander un second avis</h3>
+        <p>Si vos douleurs restent banalisées ou sans réponse, consulter un professionnel formé ou s'orienter vers une filière régionale endométriose est tout à fait légitime.</p>
+      </li>
+    </ol>
+  </section>
+</div>`;
+}
+
+function renderNotFoundPage() {
+  return `<div class="container">
+  <section class="empty-state">
+    <p class="eyebrow">Page introuvable</p>
+    <h1>Cette page n'a pas été trouvée</h1>
+    <p>Le carnet ou la thématique demandé n'est plus disponible à cette adresse, ou son titre a changé.</p>
+    <div class="empty-state__actions">
+      <a class="btn btn-primary" href="/">Revenir à l'accueil</a>
+      <a class="btn btn-secondary" href="/articles">Parcourir les carnets</a>
+    </div>
+  </section>
+</div>`;
+}
+
+export function renderAdminPlaceholder(site = {}) {
+  const blogTitle = site.blogTitle || 'Entre deux souffles';
+  const bodyHtml = `<div class="container">
+  <section class="empty-state">
+    <p class="eyebrow">Espace de rédaction</p>
+    <h1>Espace d'écriture</h1>
+    <p>Votre bureau de rédaction visuel sera bientôt prêt ici pour écrire, illustrer et publier vos carnets en toute simplicité, sans jamais toucher au code.</p>
+    <div class="empty-state__actions">
+      <a class="btn btn-primary" href="/">Revenir sur le blog</a>
+      <a class="btn btn-secondary" href="/articles">Voir les carnets publiés</a>
+    </div>
+  </section>
+</div>`;
+
+  return renderLayout({
+    pageTitle: `Espace d'écriture — ${blogTitle}`,
+    description: "Espace d'écriture du blog Entre deux souffles",
+    activeNav: '',
+    isArticle: false,
+    isStaticExport: false,
+    site,
+    bodyHtml,
+  });
+}
+
+export function renderPage(pageSpec = {}) {
+  const site = pageSpec.site || {};
+  const blogTitle = site.blogTitle || 'Entre deux souffles';
+  const articles = Array.isArray(pageSpec.articles) ? pageSpec.articles : [];
+  const isStaticExport = Boolean(pageSpec.isStaticExport);
+
+  let pageTitle = blogTitle;
+  let description = site.tagline || '';
+  let activeNav = '';
+  let isArticle = false;
+  let bodyHtml = '';
+
+  switch (pageSpec.kind) {
+    case 'home':
+      activeNav = 'home';
+      bodyHtml = renderHomePage({ site, articles });
+      break;
+    case 'articles':
+      pageTitle = `Les carnets — ${blogTitle}`;
+      description = 'Tous les carnets publiés autour de l’endométriose.';
+      activeNav = 'articles';
+      bodyHtml = renderArticlesPage({
+        site,
+        articles,
+        filteredArticles: pageSpec.filteredArticles,
+        selectedCategory: pageSpec.selectedCategory || '',
+        searchQuery: pageSpec.searchQuery || '',
+        isStaticExport,
+      });
+      break;
+    case 'theme': {
+      const label = pageSpec.category?.label || 'Thématique';
+      pageTitle = `${label} — ${blogTitle}`;
+      description = pageSpec.category?.description || description;
+      activeNav = 'articles';
+      bodyHtml = renderThemePage({
+        site,
+        category: pageSpec.category,
+        themeArticles: pageSpec.themeArticles,
+      });
+      break;
+    }
+    case 'article': {
+      const article = pageSpec.article || {};
+      pageTitle = `${article.title || 'Carnet'} — ${blogTitle}`;
+      description = article.excerpt || article.subtitle || description;
+      activeNav = 'articles';
+      isArticle = true;
+      bodyHtml = renderSingleArticlePage({ site, articles, article });
+      break;
+    }
+    case 'comprendre':
+      pageTitle = `Comprendre l'endométriose — ${blogTitle}`;
+      description = "Comprendre les mécanismes de l'endométriose sans jargon médical.";
+      activeNav = 'comprendre';
+      bodyHtml = renderComprendrePage();
+      break;
+    case 'about':
+      pageTitle = `${site.aboutTitle || 'Mon parcours'} — ${blogTitle}`;
+      description = site.authorBio || description;
+      activeNav = 'about';
+      bodyHtml = renderAboutPage({ site });
+      break;
+    case 'resources':
+      pageTitle = `Ressources et aide — ${blogTitle}`;
+      description = "Numéros d'écoute 24h/24 (3114, S.O.S Amitié), urgences et associations de soutien.";
+      activeNav = 'resources';
+      bodyHtml = renderResourcesPage();
+      break;
+    case 'not-found':
+    default:
+      pageTitle = `Page introuvable — ${blogTitle}`;
+      description = 'Cette page est introuvable.';
+      bodyHtml = renderNotFoundPage();
+      break;
+  }
+
+  return renderLayout({
+    pageTitle,
+    description,
+    activeNav,
+    isArticle,
+    isStaticExport,
+    site,
+    bodyHtml,
+  });
+}

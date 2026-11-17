@@ -1,0 +1,584 @@
+{
+  "version": 1,
+  "articles": [
+    {
+      "id": "art-comprendre-sans-jargon",
+      "slug": "endometriose-expliquee-sans-jargon",
+      "title": "L'endométriose expliquée sans jargon : ce qui se passe vraiment dans le corps",
+      "subtitle": "Mettre des images simples sur un mécanisme inflammatoire souvent résumé à tort à « un peu de mal au ventre ».",
+      "excerpt": "Une femme sur dix est concernée par l'endométriose, avec environ sept ans d'errance diagnostique. Voici comment expliquer clairement ce qui se joue dans le corps.",
+      "category": "comprendre-endometriose",
+      "tags": ["vulgarisation", "diagnostic", "inflammation", "repères"],
+      "mood": "vulgarisation",
+      "cover": {
+        "type": "preset",
+        "presetId": "aube-terracotta",
+        "imageUrl": "/assets/covers/aube-terracotta.svg",
+        "alt": "Illustration d'une aube douce aux tons terre cuite et papier lin"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": false,
+      "authorNote": "Ce texte est celui que je partage le plus souvent à mes proches quand ils me demandent ce que signifie vraiment le mot endométriose.",
+      "blocks": [
+        {
+          "id": "a1-b1",
+          "type": "paragraph",
+          "text": "Lorsque le mot « endométriose » tombe dans un cabinet médical ou au détour d'une conversation, il reste souvent flou. On entend parfois qu'il s'agit simplement de règles un peu plus intenses que la moyenne. En réalité, cette maladie chronique touche environ **une femme sur dix** en âge de procréer, et il faut encore en moyenne **sept années** en France pour poser un diagnostic."
+        },
+        {
+          "id": "a1-b2",
+          "type": "heading",
+          "text": "Une muqueuse qui s'installe là où elle ne devrait pas être"
+        },
+        {
+          "id": "a1-b3",
+          "type": "paragraph",
+          "text": "Chaque mois, l'intérieur de l'utérus se tapisse d'un tissu appelé endomètre, prêt à accueillir une éventuelle grossesse. S'il n'y a pas de fécondation, ce tissu se détache et s'évacue : ce sont les règles. Dans le cas de l'endométriose, des cellules **semblables à cet endomètre** se développent en dehors de l'utérus : sur les ovaires, les ligaments qui soutiennent le bassin, la paroi abdominale, parfois près de la vessie ou de l'intestin."
+        },
+        {
+          "id": "a1-b4",
+          "type": "paragraph",
+          "text": "Le problème vient du fait que ces fragments réagissent eux aussi aux hormones du cycle menstruel. Ils s'épaississent, saignent localement, mais ne peuvent pas s'évacuer vers l'extérieur. L'organisme tente alors de nettoyer ce sang piégé, ce qui déclenche une **réaction inflammatoire** répétée mois après mois. À la différence des saignements menstruels classiques, ce sang sans issue irrite les tissus voisins et entretient une sensibilité durable."
+        },
+        {
+          "id": "a1-b5",
+          "type": "quote",
+          "text": "Ce n'est pas une fragilité psychologique ni un manque de tolérance à la douleur : c'est une inflammation bien réelle qui irrite les tissus et les nerfs.",
+          "attribution": "Carnet d'éclairage"
+        },
+        {
+          "id": "a1-b6",
+          "type": "heading",
+          "text": "Pourquoi les symptômes varient autant d'une personne à l'autre"
+        },
+        {
+          "id": "a1-b7",
+          "type": "paragraph",
+          "text": "L'endométriose ne se ressemble pas d'un corps à l'autre. Certaines personnes ont de petites lésions très douloureuses parce qu'elles se situent près de terminaisons nerveuses sensibles ; d'autres présentent des kystes ou des adhérences plus étendues avec des signes différents. On parle d'ailleurs souvent **des endométrioses** au pluriel, tant la sévérité des douleurs ne dépend pas seulement de la taille visible des lésions à l'imagerie."
+        },
+        {
+          "id": "a1-b8",
+          "type": "list",
+          "items": [
+            "Douleurs pelviennes intenses pendant les règles, mais parfois aussi en dehors, notamment lors de l'ovulation.",
+            "Douleurs lors des rapports sexuels profonds, souvent passées sous silence par pudeur.",
+            "Troubles digestifs (ballonnements, alternance diarrhée-constipation, douleurs au passage des selles) ou gêne urinaire au fil du cycle.",
+            "Fatigue profonde et persistante, liée au travail constant du système immunitaire pour contenir l'inflammation."
+          ]
+        },
+        {
+          "id": "a1-b9",
+          "type": "callout",
+          "title": "À retenir en douceur",
+          "text": "Une douleur qui empêche d'aller travailler, d'étudier, de dormir ou de marcher normalement n'est jamais « normale ». Même si une échographie classique ne montre rien au premier regard, la parole de la personne qui souffre reste le premier indice à écouter, et une IRM pelvienne lue par un spécialiste permet souvent d'y voir plus clair."
+        },
+        {
+          "id": "a1-b10",
+          "type": "paragraph",
+          "text": "Comprendre ce mécanisme permet déjà de lever un poids immense : celui du doute. Quand on sait pourquoi le corps réagit ainsi, on cesse de se reprocher son épuisement et on peut commencer à chercher un accompagnement médical adapté."
+        }
+      ],
+      "createdAt": "2026-09-10T09:00:00.000Z",
+      "updatedAt": "2026-09-12T10:30:00.000Z",
+      "publishedAt": "2026-09-12T10:30:00.000Z"
+    },
+    {
+      "id": "art-douleur-deborde-regles",
+      "slug": "pourquoi-la-douleur-deborde-semaine-des-regles",
+      "title": "Pourquoi la douleur déborde largement la semaine des règles",
+      "subtitle": "Adhérences, fatigue inflammatoire et hypersensibilité nerveuse : comprendre pourquoi certains mois ne laissent aucun jour tranquille.",
+      "excerpt": "Beaucoup d'entourages imaginent que l'endométriose se limite à trois jours par mois. Pourtant, les mécanismes de la maladie expliquent des douleurs tout au long du cycle.",
+      "category": "comprendre-endometriose",
+      "tags": ["cycle", "inflammation", "nerfs", "comprendre"],
+      "mood": "vulgarisation",
+      "cover": {
+        "type": "preset",
+        "presetId": "vulgarisation-herbier",
+        "imageUrl": "/assets/covers/vulgarisation-herbier.svg",
+        "alt": "Illustration façon herbier éditorial aux formes végétales terre cuite et sauge"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": false,
+      "authorNote": "Comprendre le rôle du système nerveux m'a aidée à ne plus me sentir illégitime les jours de douleur en milieu de cycle.",
+      "blocks": [
+        {
+          "id": "a2-b1",
+          "type": "paragraph",
+          "text": "« Mais tes règles sont terminées depuis dix jours, pourquoi tu as encore mal ? » Cette question, presque toutes les personnes atteintes d'endométriose l'ont entendue un jour. Elle part rarement d'une mauvaise intention ; elle vient surtout d'une idée reçue très tenace qui réduit la maladie au seul moment des saignements, comme si tout rentrait dans l'ordre dès le cinquième jour."
+        },
+        {
+          "id": "a2-b2",
+          "type": "heading",
+          "text": "Des tissus qui cicatrisent et tirent en permanence"
+        },
+        {
+          "id": "a2-b3",
+          "type": "paragraph",
+          "text": "Quand l'inflammation se répète mois après mois dans le bassin, le corps fabrique du tissu fibreux pour se protéger, un peu comme une cicatrice interne. Ces **adhérences** peuvent coller légèrement des organes voisins entre eux ou réduire leur souplesse naturelle. Résultat : un simple mouvement, une digestion active, une vessie pleine ou un trajet en voiture sur des pavés peuvent déclencher un tiraillement net, même en plein milieu du cycle."
+        },
+        {
+          "id": "a2-b4",
+          "type": "heading",
+          "text": "Quand le système nerveux garde l'alarme allumée"
+        },
+        {
+          "id": "a2-b5",
+          "type": "paragraph",
+          "text": "À force de recevoir des signaux de douleur réguliers pendant des mois ou des années, les nerfs du bassin deviennent plus réactifs. On parle de **sensibilisation** : le seuil d'alerte s'abaisse peu à peu. Une stimulation qui passerait inaperçue dans un corps reposé est alors interprétée comme une brûlure, une décharge électrique ou une crampe profonde qui met longtemps à retomber."
+        },
+        {
+          "id": "a2-b6",
+          "type": "quote",
+          "text": "Ce n'est pas que la douleur soit « dans la tête » : c'est le réseau nerveux qui reste en état de vigilance après trop d'alertes non soulagées.",
+          "attribution": "Repère de vulgarisation"
+        },
+        {
+          "id": "a2-b7",
+          "type": "paragraph",
+          "text": "À cela s'ajoute souvent une contraction réflexe des muscles profonds du périnée, des hanches et du bas du dos. Pour se défendre contre une douleur interne, la musculature se verrouille autour du bassin comme une armure involontaire. Même une fois la crise aiguë passée, ces contractures mettent parfois plusieurs jours à se relâcher et entretiennent une sensation de pesanteur constante."
+        },
+        {
+          "id": "a2-b8",
+          "type": "list",
+          "items": [
+            "L'ovulation déclenche fréquemment un pic inflammatoire net en milieu de cycle, parfois aussi douloureux que les règles.",
+            "La fatigue accumulée abaisse encore la tolérance physique aux tiraillements du quotidien.",
+            "Les désordres digestifs et ballonnements compriment les zones déjà sensibles du petit bassin.",
+            "Les stations assises prolongées ou les vêtements serrés à la taille réveillent rapidement la sensibilité pelvienne."
+          ]
+        },
+        {
+          "id": "a2-b9",
+          "type": "callout",
+          "title": "Pourquoi ce repère change tout",
+          "text": "Savoir que la douleur peut être présente vingt jours sur trente aide l'entourage à ne pas mesurer la crédibilité d'une plainte au calendrier. Une prise en charge globale — traitement adapté, kinésithérapie douce, apaisement du système nerveux — vise justement à calmer cette alarme continue."
+        },
+        {
+          "id": "a2-b10",
+          "type": "paragraph",
+          "text": "Mettre des mots précis sur ces mécanismes évite de s'enfermer dans la culpabilité. Le corps ne fait pas de caprice : il signale une surcharge mécanique et nerveuse qui mérite attention, écoute médicale et ménagement tout au long du mois, bien au-delà de la semaine des saignements."
+        }
+      ],
+      "createdAt": "2026-09-20T09:00:00.000Z",
+      "updatedAt": "2026-09-22T14:00:00.000Z",
+      "publishedAt": "2026-09-22T14:00:00.000Z"
+    },
+    {
+      "id": "art-manque-de-repit",
+      "slug": "quand-le-corps-ne-connait-plus-le-mode-pause-manque-de-repit",
+      "title": "Quand le corps ne connaît plus le mode pause : vivre sans répit",
+      "subtitle": "Ce qui épuise le plus dans la maladie chronique, ce n'est pas toujours le pic de crise : c'est l'absence de véritable parenthèse.",
+      "excerpt": "Au-delà des crises aiguës, le manque de répit installe une fatigue sourde, des nuits morcelées et une vigilance constante même les jours plus calmes.",
+      "category": "manque-de-repit",
+      "tags": ["répit", "usure", "sommeil", "vigilance"],
+      "mood": "temoignage",
+      "cover": {
+        "type": "preset",
+        "presetId": "repit-prune",
+        "imageUrl": "/assets/covers/repit-prune.svg",
+        "alt": "Illustration apaisée de vagues calmes aux nuances prune et parchemin"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": false,
+      "authorNote": "Écrit un matin d'automne après trois nuits entrecoupées, pour toutes celles qui n'arrivent plus à poser les armes.",
+      "blocks": [
+        {
+          "id": "a3-b1",
+          "type": "paragraph",
+          "text": "On croit souvent que le plus difficile est la crise violente, celle qui cloue au lit avec une bouillotte brûlante et coupe le souffle pendant quelques heures. Pourtant, avec les années, autre chose use bien plus profondément : **le manque de répit**. Cette sensation sourde que le compteur ne retombe jamais tout à fait à zéro et qu'aucun bouton ne permet de couper la douleur."
+        },
+        {
+          "id": "a3-b2",
+          "type": "heading",
+          "text": "Même les « bons » jours gardent une arrière-pensée"
+        },
+        {
+          "id": "a3-b3",
+          "type": "paragraph",
+          "text": "Lorsqu'une grippe ou une entorse passe, on retrouve ensuite la légèreté de ne plus penser à son corps. Avec l'endométriose, les journées sans douleur aiguë deviennent des fenêtres fragiles qu'on surveille du coin de l'œil. Est-ce que ce trajet en transport va réveiller le bas-ventre ? Est-ce que ce repas va provoquer un gonflement douloureux ? On profite de l'accalmie, mais avec le frein à main légèrement tiré."
+        },
+        {
+          "id": "a3-b4",
+          "type": "quote",
+          "text": "Vivre sans répit, c'est dormir d'un seul œil en se demandant à quelle heure le corps va rappeler qu'il souffre.",
+          "attribution": "Camille, carnet d'octobre"
+        },
+        {
+          "id": "a3-b5",
+          "type": "heading",
+          "text": "La fatigue des nuits qui ne réparent plus"
+        },
+        {
+          "id": "a3-b6",
+          "type": "paragraph",
+          "text": "Le manque de répit passe aussi par le sommeil. Quand la douleur reste en bruit de fond, on se réveille quatre ou cinq fois par nuit pour changer de position, chercher un coussin sous les genoux, vérifier si la bouillotte est encore tiède. Au matin, le réveil sonne mais la sensation d'avoir vraiment récupéré manque cruellement. On démarre la journée avec une batterie déjà entamée avant même de poser un pied au sol."
+        },
+        {
+          "id": "a3-b7",
+          "type": "list",
+          "items": [
+            "Calculer en permanence la quantité d'énergie restante avant une sortie, une course ou une réunion.",
+            "Devoir rattraper les tâches mises en attente dès qu'une éclaircie apparaît, au risque de s'épuiser à nouveau dès le lendemain.",
+            "Ressentir une lassitude émotionnelle face aux démarches, aux ordonnances et aux examens qui s'enchaînent.",
+            "Perdre la spontanéité de vivre le moment présent sans anticiper le prix physique du soir."
+          ]
+        },
+        {
+          "id": "a3-b8",
+          "type": "paragraph",
+          "text": "Ce qui blesse le plus dans cette usure continue, c'est qu'elle reste invisible sur un visage maquillé ou derrière un sourire poli. De l'extérieur, on a l'air « en forme » parce qu'on est debout. À l'intérieur, on négocie chaque heure avec une patience qui finit parfois par s'effriter."
+        },
+        {
+          "id": "a3-b9",
+          "type": "callout",
+          "title": "S'autoriser de vraies pauses avant l'effondrement",
+          "text": "Reconnaître le manque de répit, ce n'est pas baisser les bras. C'est admettre qu'un corps qui lutte en continu a besoin de micro-pauses programmées, même les jours où l'on se sent un peu mieux, plutôt que d'attendre la prochaine crise pour s'arrêter."
+        },
+        {
+          "id": "a3-b10",
+          "type": "paragraph",
+          "text": "Apprendre à protéger ces espaces calmes — une soirée sans contrainte, une tâche déléguée, un rendez-vous décalé sans drame, un dimanche sans alarme — ne guérit pas la maladie, mais cela redonne un peu d'air entre deux vagues. Parfois, le premier vrai répit commence le jour où l'on cesse d'exiger de soi le rythme d'un corps qui ne porte aucune douleur."
+        }
+      ],
+      "createdAt": "2026-10-02T09:00:00.000Z",
+      "updatedAt": "2026-10-04T11:15:00.000Z",
+      "publishedAt": "2026-10-04T11:15:00.000Z"
+    },
+    {
+      "id": "art-idees-sombres-sans-tabou",
+      "slug": "parler-des-idees-sombres-sans-tabou",
+      "title": "Quand la douleur fait naître l'envie de tout arrêter : parler des idées sombres sans tabou",
+      "subtitle": "Rompre le silence autour de la détresse morale face à la douleur chronique, sans honte et avec des mains tendues.",
+      "excerpt": "Quand la souffrance physique dure sans horizon clair, des pensées sombres peuvent traverser l'esprit. En parler avec pudeur et rappeler qu'il existe des appuis immédiats.",
+      "category": "idees-sombres",
+      "tags": ["idées sombres", "santé mentale", "3114", "soutien", "tabou"],
+      "mood": "temoignage",
+      "cover": {
+        "type": "preset",
+        "presetId": "nuit-etoilee",
+        "imageUrl": "/assets/covers/nuit-etoilee.svg",
+        "alt": "Illustration d'une nuit feutrée éclairée d'une lueur chaude et de fines étoiles"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": true,
+      "authorNote": "Si vous lisez ce texte un soir trop lourd, sachez que vous pouvez appeler le 3114 à toute heure. Vous méritez d'être entendue et soutenue.",
+      "blocks": [
+        {
+          "id": "a4-b1",
+          "type": "paragraph",
+          "text": "Il y a des sujets que l'on garde longtemps verrouillés, par peur d'effrayer ceux qu'on aime ou de paraître ingrate envers la vie. Pourtant, quand une douleur chronique s'installe pendant des mois, voire des années, l'épuisement moral peut devenir aussi vertigineux que la douleur physique. Un soir, une pensée glisse parfois sans prévenir : **l'envie que tout s'arrête**."
+        },
+        {
+          "id": "a4-b2",
+          "type": "heading",
+          "text": "Vouloir que la souffrance cesse n'est pas un manque de courage"
+        },
+        {
+          "id": "a4-b3",
+          "type": "paragraph",
+          "text": "Pendant longtemps, la honte m'a empêchée d'avouer que ces idées sombres me traversaient lors des longues nuits d'insomnie. On entend tant de discours qui glorifient le fait d'être « une guerrière » qu'on finit par croire que flancher signifie être faible. C'est faux. Désirer que la douleur s'éteigne, se sentir à bout face à un corps qui ne répond plus, est une réaction humaine à une surcharge prolongée et non entendue."
+        },
+        {
+          "id": "a4-b4",
+          "type": "quote",
+          "text": "On ne veut pas forcément quitter la vie ; on veut d'abord cesser de souffrir sans fin et retrouver un peu d'air.",
+          "attribution": "Camille"
+        },
+        {
+          "id": "a4-b5",
+          "type": "heading",
+          "text": "Pourquoi le silence aggrave le vertige"
+        },
+        {
+          "id": "a4-b6",
+          "type": "paragraph",
+          "text": "Le vrai danger de ces pensées naît de l'isolement. Quand on n'ose en parler ni à son entourage, ni à son médecin, la détresse tourne en boucle fermée. On finit par se convaincre que personne ne peut comprendre, ou qu'on représente un poids pour les autres. Poser ces mots à voix haute — même maladroitement, même en pleurant — casse déjà une partie de cet enfermement intérieur."
+        },
+        {
+          "id": "a4-b7",
+          "type": "list",
+          "items": [
+            "Confier simplement à une personne de confiance : « En ce moment, la douleur me pèse au point d'avoir des idées très noires. »",
+            "Dire à son médecin généraliste ou à sa sage-femme que le moral est atteint, au même titre que le ventre ou le dos, afin d'ajuster la prise en charge.",
+            "Appeler une ligne d'écoute professionnelle quand on ne veut pas réveiller ses proches ou qu'on préfère parler de façon anonyme et libre."
+          ]
+        },
+        {
+          "id": "a4-b8",
+          "type": "callout",
+          "title": "Des oreilles formées, gratuites et disponibles maintenant",
+          "text": "En France, le **3114** est le numéro national de prévention du suicide : des infirmiers et psychologues répondent **24h/24 et 7j/7**, gratuitement et en toute confidentialité. Vous pouvez aussi contacter **S.O.S Amitié** au **09 72 39 40 50**, **Fil Santé Jeunes** au **0800 235 236** (pour les 12–25 ans), ou le **15 / 112** en cas d'urgence immédiate."
+        },
+        {
+          "id": "a4-b9",
+          "type": "paragraph",
+          "text": "Demander de l'aide psychologique ou appeler le 3114 ne veut pas dire qu'on a échoué. Cela signifie au contraire qu'on refuse de porter une charge trop lourde toute seule. La page Ressources de ce blog regroupe tous ces contacts pour qu'ils restent toujours à portée de main, de jour comme de nuit."
+        },
+        {
+          "id": "a4-b10",
+          "type": "paragraph",
+          "text": "Les idées sombres ne sont pas une fatalité définitive : ce sont des signaux d'alarme qui disent à quel point vous avez besoin de réconfort, de soulagement médical et d'une présence bienveillante à vos côtés."
+        }
+      ],
+      "createdAt": "2026-10-14T09:00:00.000Z",
+      "updatedAt": "2026-10-15T16:40:00.000Z",
+      "publishedAt": "2026-10-15T16:40:00.000Z"
+    },
+    {
+      "id": "art-courbatures-corps-pese",
+      "slug": "ces-courbatures-qui-n-ont-rien-d-une-grippe",
+      "title": "Ces courbatures qui n'ont rien d'une grippe : quand tout le corps pèse",
+      "subtitle": "Bas du dos en feu, jambes en plomb et fatigue musculaire dès le réveil : raconter l'endométriose de la tête aux pieds.",
+      "excerpt": "L'endométriose ne se limite pas au bas-ventre : tensions réflexes, douleurs lombaires, jambes lourdes et courbatures diffuses épuisent le corps entier.",
+      "category": "courbatures-fatigue",
+      "tags": ["courbatures", "fatigue", "lombaires", "jambes lourdes"],
+      "mood": "journal",
+      "cover": {
+        "type": "preset",
+        "presetId": "courbatures-ocre",
+        "imageUrl": "/assets/covers/courbatures-ocre.svg",
+        "alt": "Illustration chaleureuse de courbes ocre miel et de tiges végétales"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": false,
+      "authorNote": "Comprendre que mes jambes en plomb venaient aussi de l'inflammation pelvienne m'a évité bien des inquiétudes inutiles.",
+      "blocks": [
+        {
+          "id": "a5-b1",
+          "type": "paragraph",
+          "text": "Certains matins, la douleur ne prend même pas la forme d'un coup de poignard dans le ventre. Elle ressemble plutôt à une grande **courbature généralisée**, comme si l'on avait couru un marathon la veille ou attrapé un début de grippe sans fièvre. Les épaules tirent, le bas du dos brûle doucement, et monter deux étages donne l'impression de porter des poids aux chevilles."
+        },
+        {
+          "id": "a5-b2",
+          "type": "heading",
+          "text": "Pourquoi un organe du bassin fait souffrir le dos et les jambes"
+        },
+        {
+          "id": "a5-b3",
+          "type": "paragraph",
+          "text": "Dans le petit bassin, tout est relié par des ligaments, des fascias et de grands trajets nerveux. Quand les lésions d'endométriose entretiennent une inflammation à l'arrière de l'utérus ou le long des ligaments qui le soutiennent, la douleur irradie très souvent vers les **lombaires**, les hanches, les fessiers et parfois le long des cuisses, comme une sciatique sourde qui descend jusqu'aux genoux."
+        },
+        {
+          "id": "a5-b4",
+          "type": "paragraph",
+          "text": "Par réflexe de protection, le corps adopte aussi des postures crispées pendant des heures. On rentre le ventre, on verrouille les hanches, on arrondit les épaules sans même s'en apercevoir, on serre la mâchoire. Au bout de quelques jours, toute la chaîne musculaire — des cervicales aux mollets — devient tendue et douloureuse au moindre toucher."
+        },
+        {
+          "id": "a5-b5",
+          "type": "quote",
+          "text": "Quand tout le corps pèse, même tendre le bras pour attraper une tasse devient un geste qu'on négocie intérieurement.",
+          "attribution": "Journal d'un matin lent"
+        },
+        {
+          "id": "a5-b6",
+          "type": "heading",
+          "text": "La fatigue inflammatoire, cette couverture de plomb"
+        },
+        {
+          "id": "a5-b7",
+          "type": "paragraph",
+          "text": "Cette lourdeur musculaire s'accompagne souvent d'un brouillard mental. Le système immunitaire travaille en permanence pour réparer des foyers inflammatoires, ce qui mobilise une part invisible de notre énergie vitale. Dormir dix heures ne suffit parfois pas à effacer cette sensation d'épuisement profond, parce que le corps continue de travailler en sourdine toute la nuit."
+        },
+        {
+          "id": "a5-b8",
+          "type": "list",
+          "items": [
+            "Privilégier la chaleur enveloppante : bouillotte sur les lombaires, coussin tiède sur les cuisses ou douche chaude sur la nuque.",
+            "Relâcher sans forcer avec des étirements très doux au sol, ou un coussin glissé sous les genoux en position allongée pour détendre le bas du dos.",
+            "Consulter en kinésithérapie ou en ostéopathie douce auprès de praticiens habitués aux douleurs pelviennes chroniques.",
+            "Écouter les premiers signes d'épuisement avant que la crispation musculaire ne s'installe pour toute la semaine."
+          ]
+        },
+        {
+          "id": "a5-b9",
+          "type": "callout",
+          "title": "Cesser de minimiser la fatigue",
+          "text": "Les courbatures, les tiraillements lombaires et les jambes lourdes font pleinement partie du tableau de l'endométriose. Les noter dans un petit carnet avec leur moment d'apparition et ce qui les soulage aide souvent les soignants à mieux saisir l'ampleur réelle de la maladie."
+        },
+        {
+          "id": "a5-b10",
+          "type": "paragraph",
+          "text": "Ces jours-là, la seule victoire réaliste consiste à ralentir le pas, à s'installer confortablement avec du soutien sous les genoux et à traiter son corps avec la même douceur que l'on offrirait à un proche convalescent. Accepter de poser une demi-journée de repos plutôt que de forcer sur des muscles déjà crispés évite souvent que la courbature ne se transforme en crise plus longue."
+        }
+      ],
+      "createdAt": "2026-10-22T09:00:00.000Z",
+      "updatedAt": "2026-10-24T10:00:00.000Z",
+      "publishedAt": "2026-10-24T10:00:00.000Z"
+    },
+    {
+      "id": "art-impact-sur-la-vie",
+      "slug": "annuler-un-diner-serrer-les-dents-au-travail-impact-sur-la-vie",
+      "title": "Annuler un dîner, serrer les dents au travail : ce que la maladie bouscule en silence",
+      "subtitle": "Vie professionnelle, amitiés, couple et charge mentale : comment l'endométriose oblige à renégocier chaque engagement.",
+      "excerpt": "Au-delà des symptômes physiques, l'endométriose bouleverse la vie sociale, l'organisation du travail et la confiance en soi. Récit d'un équilibrisme discret.",
+      "category": "impact-sur-la-vie",
+      "tags": ["travail", "vie sociale", "culpabilité", "entourage"],
+      "mood": "temoignage",
+      "cover": {
+        "type": "preset",
+        "presetId": "vie-quotidienne",
+        "imageUrl": "/assets/covers/vie-quotidienne.svg",
+        "alt": "Illustration intimiste d'un carnet ouvert, d'une tasse chaude et d'un brin de sauge"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": false,
+      "showSupportBanner": false,
+      "authorNote": "Ce billet s'adresse aussi aux amis et collègues : comprendre ce qui se joue derrière un message d'annulation change tout.",
+      "blocks": [
+        {
+          "id": "a6-b1",
+          "type": "paragraph",
+          "text": "On mesure souvent la gravité d'une maladie à ses examens médicaux, beaucoup plus rarement à la pile de petits renoncements qu'elle impose dans l'agenda. Avec l'endométriose, chaque invitation acceptée deux semaines à l'avance comporte une part d'inconnue. Sera-t-on capable de s'habiller, de rester assise deux heures au restaurant, de sourire sans guetter la montre ?"
+        },
+        {
+          "id": "a6-b2",
+          "type": "heading",
+          "text": "La culpabilité du message envoyé à la dernière minute"
+        },
+        {
+          "id": "a6-b3",
+          "type": "paragraph",
+          "text": "Envoyer un texto à 18 heures pour annuler un dîner prévu depuis longtemps pince toujours le cœur. On redoute de passer pour une amie peu fiable, distante ou compliquée. Alors on s'excuse dix fois, on invente parfois un mal de tête ou un rhume plus faciles à entendre, puis on reste chez soi avec un mélange de soulagement physique et de tristesse sociale."
+        },
+        {
+          "id": "a6-b4",
+          "type": "heading",
+          "text": "Au travail : tenir la façade coûte que coûte"
+        },
+        {
+          "id": "a6-b5",
+          "type": "paragraph",
+          "text": "Dans la sphère professionnelle, la maladie reste encore difficile à nommer. Beaucoup serrent les dents pendant des réunions interminables, une bouillotte discrète calée dans le dos ou des antalgiques dans le sac, par crainte que la baisse de rythme ne soit prise pour un manque d'implication. Cette double tâche — faire son métier tout en masquant la douleur — consomme une énergie colossale et laisse exsangue dès 19 heures."
+        },
+        {
+          "id": "a6-b6",
+          "type": "quote",
+          "text": "Ce que la maladie prend le plus sournoisement, c'est l'insouciance de pouvoir dire oui sans calculer les conséquences du lendemain.",
+          "attribution": "Camille"
+        },
+        {
+          "id": "a6-b7",
+          "type": "paragraph",
+          "text": "Dans le couple et la famille aussi, l'équilibre demande de la parole. Entre la peur de décevoir, les douleurs parfois présentes dans l'intimité, et la fatigue qui écourte les week-ends ou les vacances, ne rien dire crée des malentendus. Dire les choses simplement permet à l'autre de comprendre que le retrait n'est jamais un manque d'amour, mais une limite physique temporaire."
+        },
+        {
+          "id": "a6-b8",
+          "type": "list",
+          "items": [
+            "Privilégier des rendez-vous modulables avec les proches : un café près de chez soi plutôt qu'une longue soirée bruyante à l'autre bout de la ville.",
+            "Se renseigner sur les aménagements possibles au travail, comme le télétravail ponctuel les jours de crise ou un siège ergonomique.",
+            "Garder auprès de soi quelques amis sûrs à qui l'on peut dire la vérité sans justification excessive ni honte."
+          ]
+        },
+        {
+          "id": "a6-b9",
+          "type": "callout",
+          "title": "Pour les proches qui lisent ces lignes",
+          "text": "Quand une amie annule au dernier moment à cause de ses douleurs, lui répondre « Prends soin de toi, on se voit dès que tu peux, sans pression » vaut mille conseils médicaux. Proposez plutôt de passer trente minutes autour d'un thé calme ou de reporter simplement à la semaine suivante."
+        },
+        {
+          "id": "a6-b10",
+          "type": "paragraph",
+          "text": "La maladie bouscule les plans, les vacances et parfois même certains projets professionnels, mais elle trie aussi l'essentiel : on apprend peu à peu à investir son énergie dans les liens sincères, les personnes fiables et les engagements qui respectent notre rythme."
+        }
+      ],
+      "createdAt": "2026-11-01T09:00:00.000Z",
+      "updatedAt": "2026-11-02T15:20:00.000Z",
+      "publishedAt": "2026-11-02T15:20:00.000Z"
+    },
+    {
+      "id": "art-vivre-avec-jours-moins-lourds",
+      "slug": "apprivoiser-les-jours-moins-lourds-vivre-avec",
+      "title": "Apprivoiser les jours moins lourds : ce qui m'aide à vivre avec",
+      "subtitle": "Sans promesse miracle ni injonction à sourire : comment construire une vie douce, habitable et fidèle à soi malgré l'endométriose.",
+      "excerpt": "Vivre avec l'endométriose ne veut pas dire accepter de souffrir en silence. Retour sur les repères concrets, les alliés médicaux et les petits appuis qui redonnent de l'élan.",
+      "category": "vivre-avec",
+      "tags": ["vivre avec", "espoir", "rythme", "soin", "quotidien"],
+      "mood": "espoir",
+      "cover": {
+        "type": "preset",
+        "presetId": "sauge-espoir",
+        "imageUrl": "/assets/covers/sauge-espoir.svg",
+        "alt": "Illustration de feuilles de sauge déployées sur un horizon clair"
+      },
+      "readingTimeMinutes": 3,
+      "status": "published",
+      "featured": true,
+      "showSupportBanner": false,
+      "authorNote": "Ce texte résume le fil rouge de ce carnet : la maladie prend de la place, mais elle ne définit pas toute la vie.",
+      "blocks": [
+        {
+          "id": "a7-b1",
+          "type": "paragraph",
+          "text": "Longtemps, je pensais que « vivre avec » signifiait attendre passivement que l'orage passe ou faire semblant que tout allait bien. Avec le temps, cette expression a pris un tout autre sens : celui de **réaménager sa maison intérieure** pour ne plus laisser toute la place à la maladie, même quand elle reste là en toile de fond."
+        },
+        {
+          "id": "a7-b2",
+          "type": "heading",
+          "text": "Trouver une équipe de soin qui écoute vraiment"
+        },
+        {
+          "id": "a7-b3",
+          "type": "paragraph",
+          "text": "Le premier tournant vient presque toujours de la rencontre avec des soignants qui prennent la douleur au sérieux. Une gynécologue ou une sage-femme formée à l'endométriose, un médecin traitant attentif, parfois une prise en charge en centre de la douleur ou une kinésithérapie ciblée : on ne règle pas tout en un seul rendez-vous, mais on cesse enfin d'avancer à l'aveugle et de se sentir seule face aux ordonnances."
+        },
+        {
+          "id": "a7-b4",
+          "type": "quote",
+          "text": "Construire une vie habitable avec l'endométriose, c'est remplacer la lutte acharnée contre soi par une alliance lucide avec son corps.",
+          "attribution": "Camille"
+        },
+        {
+          "id": "a7-b5",
+          "type": "heading",
+          "text": "Des gestes simples qui changent la couleur des journées"
+        },
+        {
+          "id": "a7-b6",
+          "type": "paragraph",
+          "text": "Il n'existe aucune recette universelle ni solution miracle, et se méfier des promesses trop belles protège de bien des déceptions. En revanche, une boîte à outils personnelle, bâtie petit à petit par essais et observations, redonne du pouvoir d'agir sur le quotidien et rend les semaines imprévisibles moins angoissantes. Chaque petit ajustement compte quand il évite une crise évitable."
+        },
+        {
+          "id": "a7-b7",
+          "type": "list",
+          "items": [
+            "Tenir un carnet de cycles simple pour anticiper les périodes fragiles et alléger l'agenda à l'avance sans culpabilité.",
+            "Composer un coin de réconfort prêt à l'emploi : bouillotte, vêtement souple sans pression sur le ventre, tisane chaude, livre audio ou série apaisante.",
+            "Pratiquer un mouvement doux les jours possibles — marche lente, étirements respiratoires, natation calme — sans esprit de performance ni comparaison.",
+            "S'autoriser des joies minuscules qui ne demandent pas d'endurance physique : écrire, cuisiner un plat réconfortant, voir un proche à la maison autour d'un goûter calme."
+          ]
+        },
+        {
+          "id": "a7-b8",
+          "type": "callout",
+          "title": "Garder le droit aux projets et à la lumière",
+          "text": "Vivre avec l'endométriose ne condamne ni les envies, ni la tendresse, ni l'avenir. Cela invite à avancer autrement, par étapes plus souples, en s'appuyant sur des associations comme EndoFrance ou EndoMind lorsque le besoin de repères ou d'échanges entre paires se fait sentir."
+        },
+        {
+          "id": "a7-b9",
+          "type": "paragraph",
+          "text": "Apprendre à doser son énergie change aussi la façon dont on regarde les accalmies. Plutôt que de vouloir rattraper tout le retard accumulé dès qu'une journée est plus douce, on découvre la valeur d'un rythme régulier, respectueux des signaux faibles avant que le corps ne tire la sonnette d'alarme. Cette écoute patiente redonne confiance : on sait désormais comment traverser les journées difficiles sans s'y perdre."
+        },
+        {
+          "id": "a7-b10",
+          "type": "paragraph",
+          "text": "Il y aura encore des semaines rugueuses, et personne ne demande d'accueillir la douleur avec le sourire. Mais entre deux souffles, il reste énormément de place pour la curiosité, l'humour, les liens choisis, les projets adaptés à notre énergie et une vie qui vaut pleinement d'être vécue."
+        }
+      ],
+      "createdAt": "2026-11-08T09:00:00.000Z",
+      "updatedAt": "2026-11-10T09:30:00.000Z",
+      "publishedAt": "2026-11-10T09:30:00.000Z"
+    }
+  ]
+}

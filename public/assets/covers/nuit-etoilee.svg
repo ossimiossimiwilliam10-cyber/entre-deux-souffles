@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-nuit-etoilee">
+  <title id="title-nuit-etoilee">Illustration d'une nuit feutrée éclairée d'une lueur chaude et de fines étoiles</title>
+  <defs>
+    <linearGradient id="night-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#26211E"/>
+      <stop offset="55%" stop-color="#4A2B34"/>
+      <stop offset="100%" stop-color="#6D3B47"/>
+    </linearGradient>
+    <radialGradient id="lantern-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F6E6E2" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#D9A25B" stop-opacity="0.62"/>
+      <stop offset="70%" stop-color="#A87032" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#A87032" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#night-sky)"/>
+  <circle cx="400" cy="220" r="190" fill="url(#lantern-halo)"/>
+  <circle cx="400" cy="220" r="46" fill="#F6E6E2" fill-opacity="0.92"/>
+  <path d="M165 95 L169 107 L181 111 L169 115 L165 127 L161 115 L149 111 L161 107 Z" fill="#F9F5EE" fill-opacity="0.78"/>
+  <path d="M625 82 L628 91 L637 94 L628 97 L625 106 L622 97 L613 94 L622 91 Z" fill="#F9F5EE" fill-opacity="0.72"/>
+  <path d="M255 162 L257 169 L264 171 L257 173 L255 180 L253 173 L246 171 L253 169 Z" fill="#F9F5EE" fill-opacity="0.58"/>
+  <path d="M555 170 L558 178 L566 181 L558 184 L555 192 L552 184 L544 181 L552 178 Z" fill="#F9F5EE" fill-opacity="0.66"/>
+  <circle cx="120" cy="200" r="2.2" fill="#F9F5EE" fill-opacity="0.45"/>
+  <circle cx="690" cy="210" r="2.5" fill="#F9F5EE" fill-opacity="0.5"/>
+  <circle cx="315" cy="88" r="2" fill="#F9F5EE" fill-opacity="0.55"/>
+  <circle cx="485" cy="96" r="1.8" fill="#F9F5EE" fill-opacity="0.45"/>
+  <path d="M0 385 Q220 340 440 378 T800 358 L800 500 L0 500 Z" fill="#26211E"/>
+  <path d="M180 500 C186 438 198 388 220 340" fill="none" stroke="#4E6E5D" stroke-width="3" stroke-linecap="round"/>
+  <path d="M204 412 C178 398 164 380 160 362 C184 368 198 386 204 412 Z" fill="#4E6E5D" fill-opacity="0.88"/>
+  <path d="M212 374 C236 358 256 354 274 362 C254 378 232 382 212 374 Z" fill="#4E6E5D" fill-opacity="0.8"/>
+</svg>

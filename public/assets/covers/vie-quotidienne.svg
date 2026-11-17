@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-vie-quotidienne">
+  <title id="title-vie-quotidienne">Illustration intimiste d'un carnet ouvert, d'une tasse chaude et d'un brin de sauge</title>
+  <defs>
+    <linearGradient id="table-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F9F5EE"/>
+      <stop offset="100%" stop-color="#F2EAE0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#table-bg)"/>
+  <path d="M510 500 L510 155 A110 110 0 0 1 730 155 L730 500 Z" fill="#F9F5EE" fill-opacity="0.75"/>
+  <polygon points="510,160 730,160 610,500 220,500" fill="#F9F5EE" fill-opacity="0.45"/>
+  <rect x="130" y="235" width="330" height="200" rx="14" fill="#E2D7C9" fill-opacity="0.7"/>
+  <rect x="142" y="245" width="150" height="178" rx="8" fill="#F9F5EE"/>
+  <rect x="298" y="245" width="150" height="178" rx="8" fill="#FCF9F3"/>
+  <line x1="295" y1="245" x2="295" y2="423" stroke="#D5C4A8" stroke-width="2"/>
+  <line x1="168" y1="286" x2="266" y2="286" stroke="#5C534C" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+  <line x1="168" y1="312" x2="254" y2="312" stroke="#5C534C" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+  <line x1="168" y1="338" x2="262" y2="338" stroke="#5C534C" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+  <line x1="322" y1="286" x2="418" y2="286" stroke="#5C534C" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+  <line x1="322" y1="312" x2="404" y2="312" stroke="#5C534C" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+  <rect x="520" y="315" width="96" height="92" rx="18" fill="#B5543E" fill-opacity="0.85"/>
+  <path d="M616 336 C642 336 642 384 616 384" fill="none" stroke="#B5543E" stroke-width="8" stroke-linecap="round" stroke-opacity="0.85"/>
+  <path d="M555 294 C545 272 570 256 558 232" fill="none" stroke="#5C534C" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M582 290 C574 268 598 250 586 226" fill="none" stroke="#5C534C" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.35"/>
+  <path d="M440 420 C465 370 482 325 492 275" fill="none" stroke="#4E6E5D" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M472 342 C448 332 434 316 432 298 C454 304 466 320 472 342 Z" fill="#4E6E5D" fill-opacity="0.78"/>
+  <path d="M484 305 C508 294 524 290 540 298 C522 312 502 315 484 305 Z" fill="#4E6E5D" fill-opacity="0.72"/>
+</svg>
