@@ -81,6 +81,11 @@ html[data-reading-size="agrandie"] {
   --reading-font-size: 1.3125rem;
 }
 
+html[data-reading-size="agrandie"] article p,
+html[data-reading-size="agrandie"] .article-subtitle {
+  font-size: 1.35rem;
+}
+
 *,
 *::before,
 *::after {
@@ -88,7 +93,7 @@ html[data-reading-size="agrandie"] {
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 body {
@@ -98,7 +103,6 @@ body {
   font-family: var(--font-sans);
   font-size: 1.0625rem;
   line-height: 1.65;
-  transition: background-color var(--transition-calm), color var(--transition-calm);
   overflow-x: hidden;
   min-height: 100vh;
   display: flex;

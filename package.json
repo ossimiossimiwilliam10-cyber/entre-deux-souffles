@@ -7,7 +7,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/unit.test.js tests/public.test.js"
+    "test": "node --test tests/unit.test.js tests/public.test.js tests/r4-compliance.test.js",
+    "test:e2e": "node tests/e2e/run_e2e.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -1,0 +1,32 @@
+====================================================================
+  ENTRE DEUX SOUFFLES — CARNET DE SENSIBILISATION À L'ENDOMÉTRIOSE
+====================================================================
+
+Bienvenue dans le dossier de votre blog « Entre deux souffles ».
+
+1. COMMENT OUVRIR VOTRE BLOG
+----------------------------
+Double-cliquez simplement sur le fichier :
+  - Ouvrir-Mon-Blog.bat  (ouverture standard avec vérification)
+  ou
+  - Ouvrir-Mon-Blog.vbs  (ouverture silencieuse directe)
+
+Votre navigateur s'ouvrira automatiquement sur la page d'accueil.
+
+2. COMMENT ÉCRIRE OU MODIFIER UN ARTICLE
+----------------------------------------
+Tout en bas de n'importe quelle page du blog, cliquez sur le lien :
+  « Espace d'écriture »
+
+Depuis cet Espace d'écriture visuel, vous pouvez :
+  - Créer un nouvel article ou modifier un récit existant ;
+  - Enregistrer un brouillon privé ou publier en un clic ;
+  - Choisir une illustration douce ou importer une photo personnelle ;
+  - Modifier votre présentation et la page « Mon parcours » ;
+  - Cliquer sur « Exporter le site » pour préparer la mise en ligne
+    de vos pages publiques (sans l'espace privé ni vos brouillons).
+
+3. GUIDE ILLUSTRÉ COMPLET
+-------------------------
+Vous pouvez ouvrir à tout moment le document « Guide-Autrice »
+d'un simple double-clic pour consulter le mode d'emploi complet.

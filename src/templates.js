@@ -188,7 +188,7 @@ export function renderBlocks(blocks, options = {}) {
           const caption = typeof block.caption === 'string' && block.caption.trim()
             ? `<figcaption>${escapeHtml(block.caption.trim())}</figcaption>`
             : '';
-          return `<figure class="article-image"><img src="${escapeHtml(safeUrl)}" alt="${alt}" loading="lazy">${caption}</figure>`;
+          return `<figure class="article-image"><img src="${escapeHtml(safeUrl)}" alt="${alt}">${caption}</figure>`;
         }
         default:
           return '';
@@ -217,7 +217,7 @@ function renderArticleCard(article, categories) {
 
   return `<article class="story-card" data-article-card data-search="${escapeHtml(searchIndex)}">
   <a class="story-card__media" href="${href}" tabindex="-1" aria-hidden="true">
-    <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}" loading="lazy">
+    <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}">
   </a>
   <div class="story-card__body">
     <div class="story-card__meta">
@@ -256,6 +256,8 @@ function renderLayout({
   isStaticExport = false,
   site = {},
   bodyHtml = '',
+  extraStylesheet = '',
+  extraScript = '',
 }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const tagline = site.tagline || '';
@@ -302,7 +304,9 @@ function renderLayout({
   <title>${escapeHtml(pageTitle)}</title>
   ${description ? `<meta name="description" content="${escapeHtml(description)}">` : ''}
   <link rel="stylesheet" href="/styles/main.css">
+  ${extraStylesheet ? `<link rel="stylesheet" href="${escapeHtml(extraStylesheet)}">` : ''}
   <script src="/scripts/blog.js" defer></script>
+  ${extraScript ? `<script src="${escapeHtml(extraScript)}" defer></script>` : ''}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Aller au contenu</a>
@@ -538,7 +542,7 @@ function renderArticlesPage({
     <p class="lead">Récits de vécu, repères de vulgarisation et pistes concrètes pour mieux comprendre l'endométriose et vivre avec au quotidien.</p>
   </header>
 
-  <section class="filter-bar" aria-label="Filtrer et rechercher dans les carnets">
+  <section class="filter-bar" aria-label="Filtres des carnets">
     <div class="filter-pills">
       ${pillsHtml}
     </div>
@@ -847,24 +851,24 @@ function renderResourcesPage() {
     <div class="resources-grid">
       <article class="resource-card">
         <h3>3114 — Prévention du suicide</h3>
-        <span class="resource-phone">3114</span>
+        <a class="resource-phone" href="tel:3114">3114</a>
         <p>Disponible <strong>24h/24 et 7j/7</strong>, appel <strong>gratuit</strong> et <strong>confidentiel</strong>. Des infirmiers et psychologues formés vous écoutent, pour vous ou pour un proche inquiet.</p>
         <p><a href="https://3114.fr" rel="noopener noreferrer">Site officiel : 3114.fr</a></p>
       </article>
       <article class="resource-card">
         <h3>Urgences médicales</h3>
-        <span class="resource-phone">15 ou 112</span>
+        <a class="resource-phone" href="tel:15">15 ou 112</a>
         <p>Le <strong>15</strong> (SAMU) ou le <strong>112</strong> (numéro d'urgence européen) sont joignables <strong>24h/24</strong> en cas de douleur aiguë inquiétante ou de danger immédiat.</p>
       </article>
       <article class="resource-card">
         <h3>S.O.S Amitié</h3>
-        <span class="resource-phone">09 72 39 40 50</span>
+        <a class="resource-phone" href="tel:0972394050">09 72 39 40 50</a>
         <p>Écoute bienveillante, anonyme et sans jugement, disponible <strong>24h/24 et 7j/7</strong> (numéro non surtaxé).</p>
         <p><a href="https://www.sosamitie.org" rel="noopener noreferrer">Site : sosamitie.org</a></p>
       </article>
       <article class="resource-card">
         <h3>Fil Santé Jeunes (12–25 ans)</h3>
-        <span class="resource-phone">0800 235 236</span>
+        <a class="resource-phone" href="tel:0800235236">0800 235 236</a>
         <p>Appel <strong>gratuit et anonyme</strong>, 7j/7 de 9h à 23h, pour parler de santé physique, mentale ou de mal-être.</p>
         <p><a href="https://www.filsantejeunes.com" rel="noopener noreferrer">Site : filsantejeunes.com</a></p>
       </article>
@@ -929,18 +933,386 @@ function renderNotFoundPage() {
 </div>`;
 }
 
-export function renderAdminPlaceholder(site = {}) {
+export function renderArticlePreview(payload = {}, site = {}) {
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const title = typeof payload.title === 'string' && payload.title.trim()
+    ? payload.title.trim()
+    : 'Aperçu de votre carnet';
+  const subtitle = typeof payload.subtitle === 'string' ? payload.subtitle.trim() : '';
+  const authorNote = typeof payload.authorNote === 'string' ? payload.authorNote.trim() : '';
+  const category = typeof payload.category === 'string' ? payload.category : 'vivre-avec';
+  const showSupport = Boolean(payload.showSupportBanner === true || category === 'idees-sombres');
+  const blocksHtml = renderBlocks(Array.isArray(payload.blocks) ? payload.blocks : [], {
+    dropCapFirstParagraph: true,
+  });
+
+  return `<article class="admin-preview-card reading-shell">
+  <header class="article-header">
+    <div class="article-header__meta">
+      ${renderThemeBadge(category, categories)}
+    </div>
+    <h2 class="article-header__title">${escapeHtml(title)}</h2>
+    ${subtitle ? `<p class="article-header__subtitle">${escapeHtml(subtitle)}</p>` : ''}
+  </header>
+  ${showSupport ? renderSupportBox({ id: '', compact: true }) : ''}
+  <div class="article-prose">
+    ${blocksHtml || '<p class="text-muted">Ajoutez un paragraphe pour prévisualiser votre récit.</p>'}
+  </div>
+  ${authorNote ? `<aside class="author-note"><h3>Un mot de l'autrice</h3><p>${formatInlineText(authorNote, { lineBreaks: true })}</p></aside>` : ''}
+</article>`;
+}
+
+export function renderAdminPage({ site = {}, articles = [], backups = [] } = {}) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
-  const bodyHtml = `<div class="container">
-  <section class="empty-state">
-    <p class="eyebrow">Espace de rédaction</p>
-    <h1>Espace d'écriture</h1>
-    <p>Votre bureau de rédaction visuel sera bientôt prêt ici pour écrire, illustrer et publier vos carnets en toute simplicité, sans jamais toucher au code.</p>
-    <div class="empty-state__actions">
-      <a class="btn btn-primary" href="/">Revenir sur le blog</a>
-      <a class="btn btn-secondary" href="/articles">Voir les carnets publiés</a>
+  const categories = Array.isArray(site.categories) ? site.categories : [];
+  const allArticles = Array.isArray(articles) ? articles : [];
+  const allBackups = Array.isArray(backups) ? backups : [];
+
+  const totalCount = allArticles.length;
+  const publishedCount = allArticles.filter((a) => a && a.status === 'published').length;
+  const draftCount = totalCount - publishedCount;
+
+  const categoryOptionsHtml = categories
+    .map((cat) => `<option value="${escapeHtml(cat.slug)}">${escapeHtml(cat.label)}</option>`)
+    .join('\n              ');
+
+  const coverPresetOptionsHtml = COVER_PRESETS.map(
+    (preset) => `<option value="${escapeHtml(preset.id)}" data-url="${escapeHtml(preset.imageUrl)}" data-alt="${escapeHtml(preset.alt)}">${escapeHtml(preset.label)}</option>`
+  ).join('\n              ');
+
+  const rowsHtml = allArticles
+    .map((art) => {
+      const cat = findCategory(categories, art.category);
+      const catLabel = cat ? cat.label : 'Carnet';
+      const isPub = art.status === 'published';
+      const stateLabel = isPub ? 'Publié en ligne' : 'Brouillon';
+      const stateClass = isPub ? 'admin-badge--published' : 'admin-badge--brouillon';
+      const dateStr = formatFrenchDate(art.publishedAt || art.updatedAt || art.createdAt);
+      const searchStr = [art.title, art.subtitle, art.excerpt, catLabel].filter(Boolean).join(' ');
+
+      return `<tr class="admin-article-row" data-article-row data-article-id="${escapeHtml(art.id)}" data-article-state="${isPub ? 'published' : 'brouillon'}" data-article-search="${escapeHtml(searchStr)}">
+              <td class="admin-table__main">
+                <strong class="admin-article-row__title">${escapeHtml(art.title)}</strong>
+                ${art.subtitle ? `<span class="admin-article-row__sub">${escapeHtml(art.subtitle)}</span>` : ''}
+                <span class="admin-article-row__meta">${escapeHtml(catLabel)} · ${Number(art.readingTimeMinutes) || 1} min · ${escapeHtml(dateStr || 'Récemment')}</span>
+              </td>
+              <td class="admin-table__state">
+                <span class="admin-badge ${stateClass}">${stateLabel}</span>
+              </td>
+              <td class="admin-table__actions">
+                <div class="admin-row-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-admin-action="edit" data-article-id="${escapeHtml(art.id)}">Modifier</button>
+                  ${
+                    isPub
+                      ? `<button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${escapeHtml(art.id)}">Dépublier</button>`
+                      : `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${escapeHtml(art.id)}">Publier</button>`
+                  }
+                  <button type="button" class="btn btn-danger btn-sm" data-admin-action="delete" data-article-id="${escapeHtml(art.id)}" data-article-title="${escapeHtml(art.title)}">Supprimer</button>
+                </div>
+              </td>
+            </tr>`;
+    })
+    .join('\n            ');
+
+  const backupsHtml = allBackups.length > 0
+    ? allBackups
+        .map(
+          (b) => `<li class="admin-backup-item">
+              <div>
+                <strong>Copie automatique (${escapeHtml(formatFrenchDate(b.createdAt) || 'Sauvegarde')})</strong>
+                <span class="admin-backup-item__sub">${escapeHtml(String(b.filename || '').replace(/\.json$/i, ''))}</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-restore-backup="${escapeHtml(b.filename)}">Restaurer cette version</button>
+            </li>`
+        )
+        .join('\n          ')
+    : '<li class="admin-backup-empty">Aucune copie antérieure enregistrée pour le moment.</li>';
+
+  const bodyHtml = `<div class="container admin-shell">
+  <header class="admin-header">
+    <div class="admin-header__intro">
+      <p class="eyebrow">Atelier de rédaction</p>
+      <h1>Espace d'écriture</h1>
+      <p>Écrivez, illustrez et mettez en ligne vos récits en toute simplicité, à votre propre rythme.</p>
+    </div>
+    <div class="admin-header__actions">
+      <button type="button" class="btn btn-primary" id="btn-create-article" data-admin-open-create>Nouvel article</button>
+      <a class="btn btn-secondary" href="/">Voir le blog public</a>
+    </div>
+  </header>
+
+  <section class="admin-stats" aria-label="Compteurs de vos carnets">
+    <article class="admin-stat-card">
+      <span class="admin-stat-card__label">Total des récits</span>
+      <strong class="admin-stat-card__value" id="stat-total-count" data-stat-total>${totalCount}</strong>
+    </article>
+    <article class="admin-stat-card">
+      <span class="admin-stat-card__label">Articles publiés</span>
+      <strong class="admin-stat-card__value" id="stat-published-count" data-stat-published>${publishedCount}</strong>
+    </article>
+    <article class="admin-stat-card">
+      <span class="admin-stat-card__label">Brouillons en réserve</span>
+      <strong class="admin-stat-card__value" id="stat-draft-count" data-stat-drafts>${draftCount}</strong>
+    </article>
+  </section>
+
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="admin-tabs" role="tablist" aria-label="Rubriques de l'espace d'écriture">
+    <button type="button" role="tab" aria-selected="true" class="admin-tab is-active" id="tab-btn-articles" data-admin-tab="articles">Mes articles</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-editor" data-admin-tab="editor">Atelier d'écriture</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-settings" data-admin-tab="settings">Mon blog &amp; Paramètres</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-export" data-admin-tab="export">Exporter &amp; Sauvegarde</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-help" data-admin-tab="help">Aide &amp; Mode d'emploi</button>
+  </div>
+
+  <!-- Onglet 1 : Liste des articles -->
+  <section class="admin-panel" id="panel-articles" data-admin-panel="articles" aria-labelledby="tab-btn-articles">
+    <div class="admin-toolbar">
+      <div class="admin-toolbar__search">
+        <label for="admin-search-input" class="sr-only">Rechercher un article</label>
+        <input id="admin-search-input" type="search" role="searchbox" class="admin-input" placeholder="Rechercher un article par titre ou thème..." aria-label="Rechercher un article">
+      </div>
+      <div class="admin-toolbar__filter" role="group" aria-label="Filtrer par visibilité">
+        <button type="button" class="btn btn-secondary btn-sm is-active" data-admin-state-filter="all">Tous les récits</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-admin-state-filter="published">Publiés</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-admin-state-filter="brouillon">Brouillons</button>
+      </div>
+    </div>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table" aria-label="Liste de vos articles">
+        <thead>
+          <tr>
+            <th scope="col">Récit &amp; Thématique</th>
+            <th scope="col">Visibilité</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="admin-articles-tbody">
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+
+    <div id="admin-articles-empty" class="admin-empty-box"${totalCount === 0 ? '' : ' hidden'}>
+      <p>Aucun article trouvé qui correspond à votre recherche (0 récit affiché).</p>
     </div>
   </section>
+
+  <!-- Onglet 2 : Éditeur visuel par blocs -->
+  <section class="admin-panel" id="panel-editor" data-admin-panel="editor" aria-labelledby="tab-btn-editor" hidden>
+    <form id="admin-article-form" class="admin-form" novalidate>
+      <input type="hidden" id="article-id-input" value="">
+      <div class="admin-form__header">
+        <h2 id="editor-heading-title">Composer un nouveau récit</h2>
+        <p class="admin-form__hint">Remplissez les champs ci-dessous puis assemblez vos paragraphes, citations ou illustrations.</p>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="article-title-input">Titre de l'article</label>
+          <input id="article-title-input" type="text" class="admin-input" placeholder="Titre de l'article" required>
+        </div>
+        <div class="admin-field">
+          <label for="article-subtitle-input">Sous-titre ou accroche</label>
+          <input id="article-subtitle-input" type="text" class="admin-input" placeholder="Sous-titre ou accroche douce">
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="article-category-select">Thématique</label>
+          <select id="article-category-select" name="category" class="admin-select">
+            ${categoryOptionsHtml}
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="article-mood-select">Ton de l'écrit</label>
+          <select id="article-mood-select" name="mood" class="admin-select">
+            <option value="temoignage">Témoignage personnel</option>
+            <option value="vulgarisation">Repères &amp; vulgarisation</option>
+            <option value="journal">Page de carnet</option>
+            <option value="espoir">Éclairage &amp; espoir</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="article-excerpt-input">Résumé ou chapeau</label>
+          <input id="article-excerpt-input" type="text" class="admin-input" placeholder="Résumé court présenté sur la liste des carnets">
+        </div>
+        <div class="admin-field">
+          <label for="article-author-note-input">Note personnelle de l'autrice</label>
+          <input id="article-author-note-input" type="text" class="admin-input" placeholder="Mot doux de fin d'article (facultatif)">
+        </div>
+      </div>
+
+      <div class="admin-cover-box">
+        <div class="admin-field">
+          <label for="article-cover-preset">Illustration de couverture</label>
+          <select id="article-cover-preset" class="admin-select">
+            ${coverPresetOptionsHtml}
+            <option value="custom-upload">Image personnalisée importée</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="admin-media-file-input">Importer une image personnelle (PNG, JPEG, WebP — max 5 Mo)</label>
+          <div class="admin-upload-row">
+            <input id="admin-media-file-input" type="file" accept="image/png,image/jpeg,image/webp" class="admin-file-input" aria-label="Téléverser une image personnalisée">
+            <span id="admin-upload-feedback" class="admin-upload-feedback"></span>
+          </div>
+          <input type="hidden" id="article-cover-url" value="/assets/covers/aube-terracotta.svg">
+          <input type="hidden" id="article-cover-alt" value="Illustration douce aux tons terracotta et papier">
+        </div>
+      </div>
+
+      <div class="admin-checks-row">
+        <label class="admin-check-label">
+          <input id="article-support-banner" type="checkbox">
+          <span>Afficher l'encadré d'écoute et de soutien 24h/24 (3114) en haut de cet article</span>
+        </label>
+        <label class="admin-check-label">
+          <input id="article-featured" type="checkbox">
+          <span>Mettre cet article à la une sur la page d'accueil</span>
+        </label>
+      </div>
+
+      <div class="admin-blocks-section">
+        <div class="admin-blocks-section__head">
+          <h3>Contenu de l'article (blocs de lecture)</h3>
+          <p class="admin-form__hint">Astuce : entourez un mot de <code>**deux étoiles**</code> pour le mettre en gras, ou d'<code>*une étoile*</code> pour l'italique.</p>
+        </div>
+
+        <div id="admin-blocks-list" class="admin-blocks-list"></div>
+
+        <div class="admin-add-blocks-bar" role="group" aria-label="Ajouter un bloc au récit">
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="paragraph">+ Paragraphe</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="heading">+ Sous-titre</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="quote">+ Citation</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="callout">+ Encadré repère</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="list">+ Liste à puces</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-block="image">+ Image</button>
+        </div>
+      </div>
+
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-secondary" id="btn-preview-article">Aperçu</button>
+        <button type="button" class="btn btn-secondary" id="btn-save-draft">Enregistrer le brouillon</button>
+        <button type="button" class="btn btn-primary" id="btn-save-article">Enregistrer les modifications</button>
+        <button type="button" class="btn btn-primary" id="btn-publish-article">Publier l'article</button>
+      </div>
+    </form>
+
+    <div id="admin-preview-wrapper" class="admin-preview-wrapper" hidden>
+      <h3>Aperçu fidèle de votre article</h3>
+      <div id="admin-preview-Region"></div>
+    </div>
+  </section>
+
+  <!-- Onglet 3 : Mon blog & Paramètres -->
+  <section class="admin-panel" id="panel-settings" data-admin-panel="settings" aria-labelledby="tab-btn-settings" hidden>
+    <form id="admin-settings-form" class="admin-form">
+      <h2>Personnaliser l'identité du blog et la page « Mon parcours »</h2>
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="settings-blog-title">Titre du blog</label>
+          <input id="settings-blog-title" type="text" class="admin-input" value="${escapeHtml(site.blogTitle || '')}" placeholder="Titre du blog" required>
+        </div>
+        <div class="admin-field">
+          <label for="settings-tagline">Sous-titre et phrase d'accroche</label>
+          <input id="settings-tagline" type="text" class="admin-input" value="${escapeHtml(site.tagline || '')}" placeholder="Sous-titre ou accroche du blog">
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="settings-author-name">Prénom ou signature de l'autrice</label>
+          <input id="settings-author-name" type="text" class="admin-input" value="${escapeHtml(site.authorName || '')}" placeholder="Votre prénom">
+        </div>
+        <div class="admin-field">
+          <label for="settings-author-role">Présentation courte de l'autrice</label>
+          <input id="settings-author-role" type="text" class="admin-input" value="${escapeHtml(site.authorRole || '')}" placeholder="Ex. Autrice du carnet">
+        </div>
+      </div>
+
+      <div class="admin-field">
+        <label for="settings-author-bio">Biographie et présentation (Qui suis-je)</label>
+        <textarea id="settings-author-bio" rows="3" class="admin-textarea" placeholder="Quelques lignes pour vous présenter aux lectrices et lecteurs">${escapeHtml(site.authorBio || '')}</textarea>
+      </div>
+
+      <div class="admin-field">
+        <label for="settings-about-title">Titre de la page Mon parcours</label>
+        <input id="settings-about-title" type="text" class="admin-input" value="${escapeHtml(site.aboutTitle || '')}" placeholder="Titre de votre parcours">
+      </div>
+
+      <div class="admin-editor-actions">
+        <button type="submit" class="btn btn-primary" id="btn-save-settings">Enregistrer les paramètres</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Onglet 4 : Exporter & Sauvegarde -->
+  <section class="admin-panel" id="panel-export" data-admin-panel="export" aria-labelledby="tab-btn-export" hidden>
+    <div class="admin-card-block">
+      <h2>Préparer le blog pour la mise en ligne</h2>
+      <p>En un clic, générez une version complète et autonome de votre blog public (sans cet espace privé d'écriture ni vos brouillons), prête à être déposée chez un hébergeur.</p>
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-primary" id="btn-export-site">Exporter le site</button>
+      </div>
+      <div id="admin-export-status" class="admin-export-status" hidden></div>
+    </div>
+
+    <div class="admin-card-block">
+      <h2>Copies de sécurité automatiques</h2>
+      <p>À chaque modification d'un récit ou de vos réglages, une copie de sécurité est conservée automatiquement. Vous pouvez aussi télécharger une copie complète sur votre ordinateur ou revenir à une version précédente.</p>
+      <div class="admin-editor-actions">
+        <a class="btn btn-secondary" href="/api/admin/backup" download="sauvegarde-entre-deux-souffles.json">Télécharger une copie de sécurité complète</a>
+      </div>
+      <ul id="admin-backups-list" class="admin-backups-list">
+        ${backupsHtml}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Onglet 5 : Aide & Mode d'emploi -->
+  <section class="admin-panel" id="panel-help" data-admin-panel="help" aria-labelledby="tab-btn-help" hidden>
+    <div class="admin-card-block">
+      <h2>Mode d'emploi pas à pas</h2>
+      <p>Cet espace a été conçu pour que vous puissiez écrire, organiser et publier vos textes en toute sérénité, sans aucune manipulation complexe.</p>
+      <ol class="gestures-list">
+        <li class="gesture-item">
+          <h3>1. Écrire un brouillon à votre rythme</h3>
+          <p>Cliquez sur <strong>Nouvel article</strong>, choisissez un titre, une thématique et ajoutez des blocs (paragraphe, sous-titre, citation, encadré repère, liste à puces ou image). Cliquez sur <strong>Enregistrer le brouillon</strong> : votre texte reste privé tant que vous ne cliquez pas sur <strong>Publier</strong>.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>2. Illustrer vos récits</h3>
+          <p>Vous pouvez choisir l'une des sept illustrations douces intégrées au carnet ou importer votre propre photo (PNG, JPEG ou WebP jusqu'à 5 Mo).</p>
+        </li>
+        <li class="gesture-item">
+          <h3>3. Aborder les sujets sensibles avec bienveillance</h3>
+          <p>Pour les textes évoquant la détresse morale ou les idées sombres, cochez l'encadré d'écoute <strong>3114</strong> : un repère rassurant s'affichera automatiquement en haut de l'article.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>4. Exporter et sauvegarder en un clic</h3>
+          <p>Dans l'onglet <strong>Exporter &amp; Sauvegarde</strong>, cliquez sur <strong>Exporter le site</strong> pour préparer votre site public, ou restaurez à tout moment une sauvegarde précédente en cas d'erreur.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Fenêtre de confirmation de suppression -->
+  <div id="admin-delete-dialog" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" hidden>
+    <div class="admin-modal">
+      <h2 id="delete-dialog-title">Confirmer la suppression</h2>
+      <p id="delete-dialog-message">Souhaitez-vous vraiment supprimer cet article ? Une copie de sécurité automatique sera conservée avant la suppression.</p>
+      <div class="admin-modal__actions">
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete">Supprimer définitivement</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-delete">Annuler</button>
+      </div>
+    </div>
+  </div>
 </div>`;
 
   return renderLayout({
@@ -951,7 +1323,13 @@ export function renderAdminPlaceholder(site = {}) {
     isStaticExport: false,
     site,
     bodyHtml,
+    extraStylesheet: '/styles/admin.css',
+    extraScript: '/scripts/admin.js',
   });
+}
+
+export function renderAdminPlaceholder(site = {}) {
+  return renderAdminPage({ site, articles: [], backups: [] });
 }
 
 export function renderPage(pageSpec = {}) {

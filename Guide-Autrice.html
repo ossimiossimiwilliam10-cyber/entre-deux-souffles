@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide de l'autrice — Entre deux souffles</title>
+  <style>
+    :root {
+      --bg-paper: #F9F5EE;
+      --bg-parchment: #F2ECE1;
+      --ink-primary: #26211E;
+      --ink-secondary: #594E47;
+      --accent-terracotta: #9E3E29;
+      --accent-plum: #6D3B47;
+      --accent-sage: #3E5A4B;
+      --border-warm: #E3D9C8;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: Georgia, 'Times New Roman', serif;
+      line-height: 1.7;
+      overflow-x: clip;
+    }
+
+    .guide-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border-warm);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      font-family: system-ui, -apple-system, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.82rem;
+      color: var(--accent-terracotta);
+      font-weight: 700;
+      margin: 0 0 0.4rem;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      line-height: 1.2;
+      margin: 0 0 0.75rem;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      color: var(--accent-plum);
+      margin-top: 2rem;
+      margin-bottom: 0.6rem;
+    }
+
+    p, li {
+      font-size: 1.05rem;
+      color: var(--ink-primary);
+    }
+
+    nav.toc {
+      background: var(--bg-parchment);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 1.15rem 1.35rem;
+      margin-bottom: 2rem;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    nav.toc strong {
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    nav.toc ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+
+    nav.toc a {
+      color: var(--accent-terracotta);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    nav.toc a:hover {
+      text-decoration: underline;
+    }
+
+    .step-card {
+      background: var(--bg-parchment);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tip-box {
+      background: #EAEFE9;
+      border-left: 4px solid var(--accent-sage);
+      padding: 1rem 1.2rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-warm);
+      color: var(--ink-secondary);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="guide-wrap">
+    <header>
+      <p class="eyebrow">Mode d'emploi illustré</p>
+      <h1>Guide de votre carnet « Entre deux souffles »</h1>
+      <p>Ce guide vous accompagne pas à pas pour ouvrir votre blog, écrire vos récits à votre rythme, choisir vos illustrations et préparer vos pages pour la mise en ligne, en toute simplicité.</p>
+    </header>
+
+    <nav class="toc" aria-label="Sommaire du guide">
+      <strong>Sommaire rapide</strong>
+      <ul>
+        <li><a href="#etape-ouvrir">1. Ouvrir votre blog sur votre ordinateur</a></li>
+        <li><a href="#etape-ecrire">2. Écrire et mettre en forme un nouvel article</a></li>
+        <li><a href="#etape-illustrer">3. Choisir ou importer une illustration</a></li>
+        <li><a href="#etape-parcours">4. Personnaliser votre présentation (« Mon parcours »)</a></li>
+        <li><a href="#etape-exporter">5. Sauvegarder et exporter le site pour la mise en ligne</a></li>
+      </ul>
+    </nav>
+
+    <section id="etape-ouvrir" class="step-card">
+      <h2>1. Ouvrir votre blog sur votre ordinateur</h2>
+      <p>Dans le dossier de votre blog, double-cliquez simplement sur <strong>Ouvrir-Mon-Blog.bat</strong> (ou sur <strong>Ouvrir-Mon-Blog.vbs</strong> pour une ouverture silencieuse sans fenêtre noire).</p>
+      <p>Votre navigateur habituel s'ouvre automatiquement sur la page d'accueil de votre carnet. Tout en bas de la page, cliquez sur le lien discret <strong>Espace d'écriture</strong> pour entrer dans votre atelier de rédaction.</p>
+    </section>
+
+    <section id="etape-ecrire" class="step-card">
+      <h2>2. Écrire et mettre en forme un nouvel article</h2>
+      <p>Dans l'<strong>Espace d'écriture</strong>, cliquez sur le bouton <strong>Nouvel article</strong> :</p>
+      <ul>
+        <li>Indiquez le <strong>titre de l'article</strong>, un sous-titre doux et choisissez l'une des six grandes thématiques (<em>Comprendre l'endométriose</em>, <em>Le manque de répit</em>, <em>Traverser les idées sombres</em>, <em>Courbatures et corps épuisé</em>, <em>Impact sur la vie</em> ou <em>Vivre avec</em>).</li>
+        <li>Assemblez votre texte à l'aide des boutons <strong>+ Paragraphe</strong>, <strong>+ Sous-titre</strong>, <strong>+ Citation</strong>, <strong>+ Encadré repère</strong>, <strong>+ Liste à puces</strong> ou <strong>+ Image</strong>.</li>
+        <li>Pour mettre un mot en évidence, entourez-le de deux étoiles (<code>**mot en gras**</code>) ou d'une étoile (<code>*mot en italique*</code>).</li>
+        <li>Cliquez sur <strong>Aperçu</strong> pour vérifier le rendu, sur <strong>Enregistrer le brouillon</strong> pour garder votre texte en réserve, ou sur <strong>Publier l'article</strong> pour le rendre visible aux lectrices et lecteurs.</li>
+      </ul>
+      <div class="tip-box">
+        <strong>Encadré d'écoute bienveillant (3114) :</strong> lorsque vous abordez les pensées sombres ou l'épuisement moral, cochez l'option dédiée pour afficher automatiquement les numéros d'écoute gratuits 24h/24 en haut de votre récit.
+      </div>
+    </section>
+
+    <section id="etape-illustrer" class="step-card">
+      <h2>3. Choisir ou importer une illustration</h2>
+      <p>Sept illustrations douces (tons terre cuite, sauge, ocre et nuit étoilée) sont déjà prêtes dans votre carnet. Vous pouvez également cliquer sur <strong>Importer une image personnelle</strong> pour ajouter une photo depuis votre ordinateur (formats PNG, JPEG ou WebP jusqu'à 5 Mo).</p>
+    </section>
+
+    <section id="etape-parcours" class="step-card">
+      <h2>4. Personnaliser votre présentation (« Mon parcours »)</h2>
+      <p>L'onglet <strong>Mon blog &amp; Paramètres</strong> vous permet de modifier à tout moment le titre du blog, sa phrase d'accroche, votre prénom, votre biographie et le titre de la page <strong>Mon parcours</strong>.</p>
+    </section>
+
+    <section id="etape-exporter" class="step-card">
+      <h2>5. Sauvegarder et exporter le site pour la mise en ligne</h2>
+      <p>À chaque enregistrement, une copie de sécurité automatique est créée. Dans l'onglet <strong>Exporter &amp; Sauvegarde</strong> :</p>
+      <ul>
+        <li>Cliquez sur <strong>Exporter le site</strong> : un dossier complet contenant uniquement les pages publiques et vos articles publiés est préparé automatiquement, sans votre espace privé d'écriture ni vos brouillons.</li>
+        <li>Cliquez sur <strong>Télécharger une copie de sécurité complète</strong> pour conserver une archive sur une clé ou un disque externe, ou cliquez sur <strong>Restaurer cette version</strong> pour revenir en arrière en un clic.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>Carnet « Entre deux souffles » — Guide d'accompagnement à l'écriture et à la sensibilisation autour de l'endométriose.</p>
+    </footer>
+  </main>
+</body>
+</html>

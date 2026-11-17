@@ -215,14 +215,27 @@ export async function initStore(options = {}) {
     await fs.mkdir(paths.backupsDir, { recursive: true });
 
     if (!(await fileExists(paths.siteFile))) {
-      await atomicWriteJson(paths.siteFile, createDefaultSite());
+      let seededSite = null;
+      if (options && options.projectRoot && !paths.emptySeed) {
+        const canonicalSitePath = path.join(options.projectRoot, 'data', 'site.json');
+        if (await fileExists(canonicalSitePath)) {
+          seededSite = await readJsonFile(canonicalSitePath).catch(() => null);
+        }
+      }
+      await atomicWriteJson(paths.siteFile, seededSite || createDefaultSite());
     }
 
     if (!(await fileExists(paths.articlesFile))) {
-      const initialArticles = paths.emptySeed
-        ? { version: 1, articles: [] }
-        : createFallbackStarterArticle();
-      await atomicWriteJson(paths.articlesFile, initialArticles);
+      let initialArticles = null;
+      if (paths.emptySeed) {
+        initialArticles = { version: 1, articles: [] };
+      } else if (options && options.projectRoot) {
+        const canonicalArticlesPath = path.join(options.projectRoot, 'data', 'articles.json');
+        if (await fileExists(canonicalArticlesPath)) {
+          initialArticles = await readJsonFile(canonicalArticlesPath).catch(() => null);
+        }
+      }
+      await atomicWriteJson(paths.articlesFile, initialArticles || createFallbackStarterArticle());
     }
 
     activePaths = paths;
@@ -351,10 +364,7 @@ function normalizeBlocks(rawBlocks, { allowEmpty = false } = {}) {
       }
       normalized.push({ id, type, items });
     } else if (type === 'image') {
-      const safeUrl = sanitizeUrl(raw.url, { allowExternal: false });
-      if (!safeUrl) {
-        throw new StoreError(400, "L'adresse de l'image n'est pas autorisée.");
-      }
+      const safeUrl = sanitizeUrl(raw.url, { allowExternal: false }) || '';
       const caption = normalizeString(raw.caption, 500);
       const alt = normalizeString(raw.alt, 500);
       normalized.push({ id, type, url: safeUrl, caption, alt });
@@ -566,6 +576,8 @@ function normalizeArticlePayload(payload, site, existingArticles, existingArticl
 
 function normalizeSearchText(str) {
   return String(str || '')
+    .replace(/[œŒ]/g, 'oe')
+    .replace(/[æÆ]/g, 'ae')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();

@@ -1,8 +1,15 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { isSafeSlug, safeResolvePath } from './sanitize.js';
+import { exportStaticSite } from './exporter.js';
+import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import * as store from './store.js';
-import { renderAdminPlaceholder, renderPage } from './templates.js';
+import {
+  renderAdminPage,
+  renderAdminPlaceholder,
+  renderArticlePreview,
+  renderPage,
+} from './templates.js';
 
 const MIME_TYPES = Object.freeze({
   '.css': 'text/css; charset=utf-8',
@@ -43,12 +50,13 @@ function sendHtml(req, res, statusCode, html) {
   }
 }
 
-function sendJson(req, res, statusCode, payload) {
+function sendJson(req, res, statusCode, payload, extraHeaders = {}) {
   res.writeHead(
     statusCode,
     buildSecurityHeaders({
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     })
   );
   if (req.method !== 'HEAD') {
@@ -135,15 +143,279 @@ async function tryServeStaticFile(req, res, baseDir, relativeUserPath) {
   return true;
 }
 
+async function readRawBuffer(req, maxBytes, tooLargeMessage) {
+  const declaredLen = Number(req.headers['content-length']);
+  if (Number.isFinite(declaredLen) && declaredLen > maxBytes) {
+    req.resume();
+    throw new store.StoreError(413, tooLargeMessage);
+  }
+
+  const chunks = [];
+  let total = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) {
+      req.resume();
+      throw new store.StoreError(413, tooLargeMessage);
+    }
+    chunks.push(buf);
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
+async function readJsonBody(req, maxBytes) {
+  const buf = await readRawBuffer(
+    req,
+    maxBytes,
+    'Les informations envoyées dépassent la taille maximale autorisée.'
+  );
+  const raw = buf.toString('utf8').trim();
+  if (!raw) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new store.StoreError(400, "Les données envoyées n'ont pas le format attendu.");
+    }
+    return parsed;
+  } catch (err) {
+    if (err instanceof store.StoreError) {
+      throw err;
+    }
+    throw new store.StoreError(400, "Les données envoyées n'ont pas pu être lues correctement.");
+  }
+}
+
+function detectRasterImage(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return null;
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { ext: '.png', mime: 'image/png' };
+  }
+
+  // JPEG: FF D8 FF
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  ) {
+    return { ext: '.jpg', mime: 'image/jpeg' };
+  }
+
+  // WebP: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return { ext: '.webp', mime: 'image/webp' };
+  }
+
+  return null;
+}
+
+async function handleApiRequest(req, res, { config, url, pathname, method }) {
+  try {
+    if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
+      sendJson(req, res, 200, { ok: true });
+      return;
+    }
+
+    if (pathname === '/api/admin/articles') {
+      if (method === 'GET' || method === 'HEAD') {
+        const filterState = url.searchParams.get('state') || url.searchParams.get('filter') || '';
+        const category = url.searchParams.get('category') || url.searchParams.get('theme') || '';
+        const query = url.searchParams.get('q') || '';
+        const articles = await store.listArticles({
+          status: filterState || undefined,
+          category: category || undefined,
+          query: query || undefined,
+        });
+        sendJson(req, res, 200, { articles });
+        return;
+      }
+
+      if (method === 'POST') {
+        const body = await readJsonBody(req, config.maxJsonBodyBytes);
+        const article = await store.createArticle(body);
+        sendJson(req, res, 201, { article });
+        return;
+      }
+    }
+
+    if (pathname.startsWith('/api/admin/articles/')) {
+      const rest = pathname.slice('/api/admin/articles/'.length);
+      if (rest.endsWith('/status')) {
+        const rawId = rest.slice(0, -'/status'.length);
+        const id = decodeSlugParam(rawId);
+        if (method === 'PATCH') {
+          const body = await readJsonBody(req, config.maxJsonBodyBytes);
+          const article = await store.setArticleStatus(id, body.status);
+          sendJson(req, res, 200, { article });
+          return;
+        }
+      } else if (!rest.includes('/')) {
+        const id = decodeSlugParam(rest);
+        if (method === 'GET' || method === 'HEAD') {
+          const article = await store.getArticleById(id);
+          if (!article) {
+            throw new store.StoreError(404, 'Cet article est introuvable ou a peut-être été supprimé.');
+          }
+          sendJson(req, res, 200, { article });
+          return;
+        }
+
+        if (method === 'PUT') {
+          const body = await readJsonBody(req, config.maxJsonBodyBytes);
+          const article = await store.updateArticle(id, body);
+          sendJson(req, res, 200, { article });
+          return;
+        }
+
+        if (method === 'DELETE') {
+          const result = await store.deleteArticle(id);
+          sendJson(req, res, 200, result);
+          return;
+        }
+      }
+    }
+
+    if (pathname === '/api/admin/preview' && method === 'POST') {
+      const body = await readJsonBody(req, config.maxJsonBodyBytes);
+      const site = await store.getSite();
+      const html = renderArticlePreview(body, site);
+      sendJson(req, res, 200, { html });
+      return;
+    }
+
+    if (pathname === '/api/admin/site') {
+      if (method === 'GET' || method === 'HEAD') {
+        const site = await store.getSite();
+        sendJson(req, res, 200, { site });
+        return;
+      }
+
+      if (method === 'PUT') {
+        const body = await readJsonBody(req, config.maxJsonBodyBytes);
+        const site = await store.updateSite(body);
+        sendJson(req, res, 200, { site });
+        return;
+      }
+    }
+
+    if (pathname === '/api/admin/media' && method === 'POST') {
+      const buffer = await readRawBuffer(
+        req,
+        config.maxUploadBytes,
+        "L'image choisie dépasse la taille maximale autorisée de 5 Mo."
+      );
+      if (buffer.length === 0) {
+        throw new store.StoreError(400, 'Le fichier envoyé est vide. Veuillez choisir une image valide.');
+      }
+
+      const detected = detectRasterImage(buffer);
+      if (!detected) {
+        throw new store.StoreError(
+          400,
+          "Ce format d'image n'est pas reconnu. Merci de choisir une image PNG, JPEG ou WebP."
+        );
+      }
+
+      let rawFileName = String(req.headers['x-file-name'] || 'illustration');
+      try {
+        rawFileName = decodeURIComponent(rawFileName);
+      } catch {
+        // conserver le nom brut
+      }
+      const baseName = path.basename(rawFileName, path.extname(rawFileName));
+      const cleanPrefix = slugify(baseName, 'illustration').slice(0, 50);
+      const uniqueSuffix = crypto.randomUUID().slice(0, 8);
+      const filename = `${cleanPrefix}-${uniqueSuffix}${detected.ext}`;
+
+      await fs.mkdir(config.uploadsDir, { recursive: true });
+      const targetPath = path.join(config.uploadsDir, filename);
+      await fs.writeFile(targetPath, buffer);
+
+      sendJson(req, res, 201, {
+        url: `/uploads/${filename}`,
+        filename,
+      });
+      return;
+    }
+
+    if (pathname === '/api/admin/export' && method === 'POST') {
+      const result = await exportStaticSite({
+        store,
+        renderPage,
+        publicDir: config.publicDir,
+        exportDir: config.exportDir,
+        uploadsDir: config.uploadsDir,
+        dataDir: config.dataDir,
+      });
+      sendJson(req, res, 200, result);
+      return;
+    }
+
+    if (pathname === '/api/admin/backup' && (method === 'GET' || method === 'HEAD')) {
+      const bundle = await store.exportBackupBundle();
+      sendJson(req, res, 200, bundle, {
+        'Content-Disposition': 'attachment; filename="sauvegarde-entre-deux-souffles.json"',
+      });
+      return;
+    }
+
+    if (pathname === '/api/admin/backups' && (method === 'GET' || method === 'HEAD')) {
+      const backups = await store.listBackups();
+      sendJson(req, res, 200, { backups });
+      return;
+    }
+
+    if (pathname === '/api/admin/restore' && method === 'POST') {
+      const body = await readJsonBody(req, config.maxJsonBodyBytes);
+      const result = await store.restoreBackup(body.filename);
+      sendJson(req, res, 200, result);
+      return;
+    }
+
+    sendJson(req, res, 404, {
+      error: "Cette fonctionnalité n'est pas disponible à cette adresse.",
+    });
+  } catch (err) {
+    if (err instanceof store.StoreError) {
+      sendJson(req, res, err.statusCode || 400, { error: err.message });
+      return;
+    }
+    sendJson(req, res, 500, {
+      error: 'Un imprévu est survenu lors de l’enregistrement. Merci de réessayer.',
+    });
+  }
+}
+
 export async function handleRequest(req, res, { config, url }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    sendJson(req, res, 404, {
-      error: "Cette fonctionnalité n'est pas encore active.",
-    });
+    await handleApiRequest(req, res, { config, url, pathname, method });
     return;
   }
 
@@ -160,7 +432,6 @@ export async function handleRequest(req, res, { config, url }) {
     return;
   }
 
-  // Static files under public/ and uploadsDir
   const staticMounts = [
     { prefix: '/styles/', baseDir: path.join(config.publicDir, 'styles') },
     { prefix: '/scripts/', baseDir: path.join(config.publicDir, 'scripts') },
@@ -182,6 +453,19 @@ export async function handleRequest(req, res, { config, url }) {
       await renderNotFound(req, res, site, publishedArticles);
       return;
     }
+  }
+
+  if (pathname === '/admin') {
+    const [site, allArticles, backups] = await Promise.all([
+      store.getSite(),
+      store.listArticles(),
+      store.listBackups(),
+    ]);
+    const html = renderAdminPage
+      ? renderAdminPage({ site, articles: allArticles, backups })
+      : renderAdminPlaceholder(site);
+    sendHtml(req, res, 200, html);
+    return;
   }
 
   const [site, publishedArticles] = await Promise.all([
@@ -312,12 +596,6 @@ export async function handleRequest(req, res, { config, url }) {
       articles: publishedArticles,
       isStaticExport: false,
     });
-    sendHtml(req, res, 200, html);
-    return;
-  }
-
-  if (pathname === '/admin') {
-    const html = renderAdminPlaceholder(site);
     sendHtml(req, res, 200, html);
     return;
   }

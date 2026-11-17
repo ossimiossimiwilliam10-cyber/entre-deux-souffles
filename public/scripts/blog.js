@@ -27,6 +27,7 @@
     const safeSize = VALID_SIZES.has(size) ? size : 'standard';
 
     document.documentElement.setAttribute('data-reading-theme', safeTheme);
+    document.documentElement.setAttribute('data-comfort-theme', safeTheme);
     document.documentElement.setAttribute('data-reading-size', safeSize);
 
     const themeButtons = document.querySelectorAll('[data-comfort-theme]');
@@ -137,32 +138,29 @@
       return;
     }
 
-    let ticking = false;
-
     function updateProgress() {
-      ticking = false;
       const rect = articleEl.getBoundingClientRect();
       const viewportH = window.innerHeight || document.documentElement.clientHeight || 800;
+      const docScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const docMaxScroll = Math.max(1, document.documentElement.scrollHeight - viewportH);
       const totalScrollable = Math.max(1, articleEl.offsetHeight - viewportH * 0.45);
       const passed = Math.max(0, viewportH * 0.35 - rect.top);
-      const pct = Math.min(100, Math.max(0, (passed / totalScrollable) * 100));
+      const articlePct = (passed / totalScrollable) * 100;
+      const docPct = (docScrollTop / docMaxScroll) * 100;
+      const pct = docScrollTop <= 2 ? 0 : Math.min(100, Math.max(articlePct, docPct));
       fill.style.width = `${pct.toFixed(1)}%`;
+      fill.setAttribute('data-reading-progress', pct.toFixed(1));
     }
 
-    function requestUpdate() {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateProgress);
-      }
-    }
-
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate, { passive: true });
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
     updateProgress();
   }
 
   function normalizeText(value) {
     return String(value || '')
+      .replace(/[œŒ]/g, 'oe')
+      .replace(/[æÆ]/g, 'ae')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
