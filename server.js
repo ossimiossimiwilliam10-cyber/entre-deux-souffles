@@ -1,0 +1,156 @@
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadConfig } from './src/config.js';
+import { handleRequest } from './src/routes.js';
+import { initStore } from './src/store.js';
+
+function isDirectExecution() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  const current = path.resolve(fileURLToPath(import.meta.url));
+  const invoked = path.resolve(process.argv[1]);
+  return process.platform === 'win32'
+    ? current.toLowerCase() === invoked.toLowerCase()
+    : current === invoked;
+}
+
+function sendErrorResponse(req, res, statusCode, isApi, message) {
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
+  if (isApi) {
+    res.writeHead(statusCode, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    if (req.method !== 'HEAD') {
+      res.end(JSON.stringify({ error: message }));
+    } else {
+      res.end();
+    }
+    return;
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Entre deux souffles</title>
+</head>
+<body style="font-family: Georgia, serif; background: #F9F5EE; color: #26211E; padding: 2rem;">
+  <main style="max-width: 36rem; margin: 2rem auto;">
+    <h1>Un imprévu est survenu</h1>
+    <p>${message}</p>
+    <p><a href="/">Revenir à l'accueil</a></p>
+  </main>
+</body>
+</html>
+`;
+  res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8' });
+  if (req.method !== 'HEAD') {
+    res.end(html);
+  } else {
+    res.end();
+  }
+}
+
+export async function createServer(options = {}) {
+  const config = loadConfig(options);
+  await initStore(config);
+
+  const server = http.createServer(async (req, res) => {
+    let url;
+    try {
+      const baseHost = req.headers.host || `${config.host}:${config.port}`;
+      url = new URL(req.url || '/', `http://${baseHost}`);
+    } catch {
+      sendErrorResponse(req, res, 400, false, "La demande envoyée n'a pas pu être comprise.");
+      return;
+    }
+
+    const isApi = url.pathname.startsWith('/api/');
+
+    try {
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/api/health') {
+        res.writeHead(200, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        if (req.method !== 'HEAD') {
+          res.end('{"ok":true}');
+        } else {
+          res.end();
+        }
+        return;
+      }
+
+      await handleRequest(req, res, { config, url });
+    } catch (err) {
+      console.error('Erreur lors du traitement de la requête:', err);
+      sendErrorResponse(
+        req,
+        res,
+        500,
+        isApi,
+        'Un imprévu est survenu. Merci de réessayer dans un instant.'
+      );
+    }
+  });
+
+  server.config = config;
+  return server;
+}
+
+export async function startServer(options = {}) {
+  const server = await createServer(options);
+  const { host, port } = server.config;
+
+  await new Promise((resolve, reject) => {
+    const onError = (err) => {
+      server.removeListener('listening', onListening);
+      reject(err);
+    };
+    const onListening = () => {
+      server.removeListener('error', onError);
+      resolve();
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, host);
+  });
+
+  const address = server.address();
+  const actualPort = typeof address === 'object' && address ? address.port : port;
+  const url = `http://${host}:${actualPort}`;
+
+  return {
+    server,
+    config: server.config,
+    port: actualPort,
+    url,
+  };
+}
+
+if (isDirectExecution()) {
+  startServer()
+    .then(({ server, url }) => {
+      console.log(`Entre deux souffles est ouvert sur ${url}`);
+
+      const shutdown = () => {
+        server.close(() => {
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(0), 3000).unref();
+      };
+
+      process.on('SIGINT', shutdown);
+      process.on('SIGTERM', shutdown);
+    })
+    .catch((err) => {
+      console.error('Impossible de démarrer le blog :', err.message);
+      process.exit(1);
+    });
+}
