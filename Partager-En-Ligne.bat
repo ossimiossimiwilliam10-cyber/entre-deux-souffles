@@ -46,6 +46,9 @@ echo ouvrir directement le blog et son Espace d'ecriture depuis Strasbourg !
 echo (Gardez cette fenetre ouverte pendant qu'elle consulte le site).
 echo.
 
-ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:%PORT% nokey@localhost.run
-
-pause
+:tunnel_loop
+ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=20 -o ExitOnForwardFailure=yes -R 80:127.0.0.1:%PORT% nokey@localhost.run
+echo.
+echo Reconnexion automatique du lien public dans 2 secondes...
+timeout /t 2 /nobreak >nul
+goto :tunnel_loop
