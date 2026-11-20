@@ -1,3 +1,13 @@
+/**
+ * Module de persistance atomique et de gestion transactionnelle des données du blog.
+ *
+ * Architecture :
+ * - File d'exclusion mutuelle (mutex) par répertoire de données garantissant la sérialisation
+ *   stricte des écritures concurrentes sans perte de mise à jour.
+ * - Écriture atomique par fichier temporaire (.tmp) avec synchronisation disque (fsync)
+ *   puis renommage POSIX/Windows avec tolérance aux verrous transitoires (EPERM / EBUSY).
+ * - Système de copies de sécurité rotatives horodatées (plafonné aux 20 derniers instantanés).
+ */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -62,7 +72,7 @@ function createDefaultSite() {
     version: 1,
     blogTitle: 'Entre deux souffles',
     tagline: "Récits, repères et éclairages sur l'endométriose, pour comprendre et avancer sans s'effacer.",
-    authorName: 'Camille',
+    authorName: 'Ann-Princesse',
     authorRole: 'Autrice du carnet',
     authorBio: "Ce carnet rassemble des mots simples pour raconter le quotidien avec l'endométriose, expliquer la maladie et rappeler qu'aucune douleur ne mérite le silence.",
     aboutTitle: 'Pourquoi ce carnet existe',

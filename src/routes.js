@@ -1,3 +1,11 @@
+/**
+ * Contrôleur de routage principal (pages publiques, fichiers statiques et espace d'écriture).
+ *
+ * Organisation :
+ * - Application systématique des en-têtes de protection (X-Content-Type-Options, X-Frame-Options).
+ * - Validation binaire par signature d'en-tête (magic bytes) pour les images importées (PNG, JPEG, WebP).
+ * - Points d'accès dédiés à la gestion des récits, à la prévisualisation, aux réglages et aux sauvegardes.
+ */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';

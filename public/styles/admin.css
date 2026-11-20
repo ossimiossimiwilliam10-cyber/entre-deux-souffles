@@ -1,4 +1,12 @@
-/* Feuille de style de l'espace d'écriture — Entre deux souffles */
+/*
+ * Feuille de style de l'Espace d'écriture (/admin) — Blog « Entre deux souffles ».
+ *
+ * Conception ergonomique :
+ * - Harmonie chromatique avec les pages publiques (tons Papier, Parchemin, Sauge et Terre cuite).
+ * - Zones d'action larges (hauteur minimale 44px) et hiérarchie visuelle épurée sans jargon.
+ * - Mise en page adaptative : bascule automatique du tableau des récits en cartes empilées
+ *   sur écran mobile (<= 768px) pour garantir zéro débordement horizontal.
+ */
 
 .sr-only {
   position: absolute;

@@ -1,3 +1,12 @@
+/**
+ * Point d'entrée principal du serveur HTTP — Blog « Entre deux souffles ».
+ *
+ * Responsabilités :
+ * - Initialisation de la configuration et du magasin de données persistantes.
+ * - Écoute réseau locale (par défaut 127.0.0.1:3000) et exposition de la sonde /api/health.
+ * - Délégation du routage public et de l'administration au contrôleur src/routes.js.
+ * - Arrêt gracieux sur signaux SIGINT / SIGTERM pour préserver l'intégrité des écritures.
+ */
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

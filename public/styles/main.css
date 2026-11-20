@@ -1,4 +1,13 @@
-/* Entre deux souffles — Design system editorial (Papier / Argile / Prune / Sauge) */
+/*
+ * Système de design éditorial — Blog « Entre deux souffles »
+ *
+ * Architecture des styles :
+ * - Jetons chromatiques organiques (Papier lin, Parchemin, Argile/Terracotta, Prune, Sauge)
+ *   calibrés pour respecter un ratio de contraste WCAG 2.1 AA (>= 4.5:1).
+ * - Trois ambiances de lecture dynamiques (Papier, Sépia doux, Soir feutré) et deux
+ *   échelles typographiques (Standard, Agrandie) pilotées par attributs sur <html>.
+ * - Mesure de lecture confortable (~65 caractères par ligne) pour réduire la fatigue visuelle.
+ */
 
 :root,
 html[data-reading-theme="papier"] {
@@ -1068,6 +1077,51 @@ html[data-reading-theme="soir"] .comfort-btn[aria-pressed="true"] {
   background: #98412E;
   border-color: #DF7B63;
   color: #F9F5EE;
+}
+
+/* Bandeau d'indication des contenus rédigés à titre d'exemple (Maquette) */
+.sample-notice {
+  background: var(--bg-sage-wash);
+  border: 1px dashed var(--accent-sage);
+  border-left: 4px solid var(--accent-sage);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sample-notice__badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-sage);
+  background: var(--bg-card);
+  border: 1px solid var(--border-quill);
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+}
+
+.sample-notice__text {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-primary);
+}
+
+.sample-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-sage);
+  background: var(--bg-sage-wash);
+  border: 1px solid var(--border-quill);
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
 }
 
 /* Sensitive Warning & Support Banner */

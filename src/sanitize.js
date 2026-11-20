@@ -1,3 +1,12 @@
+/**
+ * Utilitaires de sécurité, d'assainissement des entrées et de typographie française.
+ *
+ * Garanties :
+ * - Échappement systématique des caractères spéciaux pour neutraliser toute injection.
+ * - Filtrage strict des adresses d'illustrations (interdiction des schémas exécutables).
+ * - Génération d'identifiants d'adresse lisibles (gestion des accents et ligatures œ/æ).
+ * - Protection contre la traversée d'arborescence (path traversal) et les octets nuls.
+ */
 import path from 'node:path';
 
 const HTML_ESCAPE_MAP = {

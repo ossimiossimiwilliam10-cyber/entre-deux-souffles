@@ -1,3 +1,11 @@
+/**
+ * Générateur de site statique autonome en un clic.
+ *
+ * Produit dans le dossier cible (export/) une version intégralement pré-rendue
+ * de toutes les pages publiques, thématiques, récits publiés et illustrations,
+ * en excluant strictement les brouillons ainsi que l'espace privé d'écriture.
+ * Utilise un répertoire de préparation temporaire avant bascule atomique.
+ */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';

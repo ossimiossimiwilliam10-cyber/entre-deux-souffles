@@ -1,5 +1,13 @@
-// Logique interactive de l'espace d'écriture — Entre deux souffles
-
+/**
+ * Logique interactive de l'Espace d'écriture (/admin) — Blog « Entre deux souffles ».
+ *
+ * Architecture :
+ * - Navigation par onglets avec garde-fou anti-perte en cas de modifications non enregistrées.
+ * - Éditeur visuel modulaire par blocs (Paragraphe, Sous-titre, Citation, Encadré, Liste, Image)
+ *   avec réorganisation dynamique, prévisualisation fidèle et téléversement binaire d'illustrations.
+ * - Synchronisation complète du cycle de vie des récits (brouillon, publication, dépublication,
+ *   suppression sécurisée) ainsi que des sauvegardes et de l'export statique en un clic.
+ */
 (function initAdminWorkspace() {
   let siteState = null;
   let articlesState = [];

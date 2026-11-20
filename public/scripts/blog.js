@@ -1,3 +1,13 @@
+/**
+ * Script d'amélioration progressive côté navigateur — Blog « Entre deux souffles ».
+ *
+ * Fonctionnalités :
+ * - Gestion et mémorisation locale du mode Confort de lecture (Papier / Sépia / Soir,
+ *   taille Standard / Agrandie) pour adapter l'affichage à la fatigue visuelle.
+ * - Calcul en temps réel de la barre de progression de lecture au fil du défilement.
+ * - Pilotage accessible du menu de navigation mobile (tiroir repliable, touche Échap).
+ * - Filtrage instantané hors-ligne des récits lors de la consultation d'un export statique.
+ */
 (() => {
   'use strict';
 

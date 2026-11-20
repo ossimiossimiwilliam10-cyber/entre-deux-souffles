@@ -1,4 +1,33 @@
+/**
+ * Moteur de gabarits éditoriaux (rendu côté serveur et prévisualisation dynamique).
+ *
+ * Ce module assemble les pages publiques du blog « Entre deux souffles » ainsi que
+ * l'interface de l'Espace d'écriture (/admin) en appliquant un échappement strict
+ * de toutes les chaînes dynamiques et le balisage explicite des contenus de démonstration.
+ */
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
+
+const SEEDED_SAMPLE_IDS = new Set([
+  'art-comprendre-sans-jargon',
+  'art-douleur-deborde-regles',
+  'art-manque-de-repit',
+  'art-idees-sombres-sans-tabou',
+  'art-courbatures-corps-pese',
+  'art-impact-sur-la-vie',
+  'art-vivre-avec-jours-moins-lourds',
+  'starter-entre-deux-souffles',
+]);
+
+function isSeededSampleArticle(article) {
+  return Boolean(article && SEEDED_SAMPLE_IDS.has(article.id));
+}
+
+function renderSamplePageNotice(contextLabel) {
+  return `<aside class="sample-notice" aria-label="Note de maquette">
+  <div class="sample-notice__badge">Contenu rédigé uniquement en guise d'exemple</div>
+  <div class="sample-notice__text">${escapeHtml(contextLabel)} a été rédigé uniquement à titre d'exemple pour illustrer le rendu visuel et la mise en page dans le design. Ann-Princesse pourra librement modifier, remplacer ou supprimer ce contenu selon ses propres idées.</div>
+</aside>`;
+}
 
 export const COVER_PRESETS = Object.freeze([
   {
@@ -222,6 +251,7 @@ function renderArticleCard(article, categories) {
   <div class="story-card__body">
     <div class="story-card__meta">
       ${renderThemeBadge(article.category, categories, { asLink: true })}
+      ${isSeededSampleArticle(article) ? '<span class="sample-pill">Texte d&#39;exemple</span>' : ''}
     </div>
     <h3 class="story-card__title"><a href="${href}">${escapeHtml(article.title)}</a></h3>
     ${article.excerpt ? `<p class="story-card__excerpt">${escapeHtml(article.excerpt)}</p>` : ''}
@@ -261,7 +291,7 @@ function renderLayout({
 }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const tagline = site.tagline || '';
-  const authorName = site.authorName || 'Camille';
+  const authorName = site.authorName || 'Ann-Princesse';
   const categories = Array.isArray(site.categories) ? site.categories : [];
 
   const navItems = [
@@ -393,7 +423,10 @@ function renderHomePage({ site, articles }) {
       <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(cover.alt)}">
     </a>
     <div class="featured-story__body">
-      <div>${renderThemeBadge(featuredArticle.category, categories, { asLink: true })}</div>
+      <div>
+        ${renderThemeBadge(featuredArticle.category, categories, { asLink: true })}
+        ${isSeededSampleArticle(featuredArticle) ? '<span class="sample-pill">Texte d&#39;exemple</span>' : ''}
+      </div>
       <h3><a href="${href}">${escapeHtml(featuredArticle.title)}</a></h3>
       ${featuredArticle.excerpt ? `<p>${escapeHtml(featuredArticle.excerpt)}</p>` : ''}
       <div class="story-card__footer">
@@ -652,7 +685,7 @@ function renderSingleArticlePage({ site, articles, article }) {
 
   const authorNoteHtml = article.authorNote
     ? `<aside class="author-note-card" aria-label="Mot de l'autrice">
-  <p class="author-note-card__label">Mot de ${escapeHtml(site.authorName || 'Camille')}</p>
+  <p class="author-note-card__label">Mot de ${escapeHtml(site.authorName || 'Ann-Princesse')}</p>
   <p>${formatInlineText(article.authorNote, { lineBreaks: true })}</p>
 </aside>`
     : '';
@@ -706,6 +739,8 @@ function renderSingleArticlePage({ site, articles, article }) {
       </div>
     </section>
 
+    ${isSeededSampleArticle(article) ? renderSamplePageNotice('Cet article complet') : ''}
+
     ${sensitiveWarningHtml}
 
     <figure class="article-cover">
@@ -744,6 +779,7 @@ function renderComprendrePage() {
   </header>
 
   <div class="reading-shell">
+    ${renderSamplePageNotice('Ce dossier de vulgarisation « Comprendre l’endométriose »')}
     <section class="stats-strip" aria-label="Chiffres clés">
       <div class="stat-card">
         <span class="stat-card__value">1 femme sur 10</span>
@@ -807,7 +843,7 @@ function renderComprendrePage() {
 }
 
 function renderAboutPage({ site }) {
-  const authorName = site.authorName || 'Camille';
+  const authorName = site.authorName || 'Ann-Princesse';
   const authorRole = site.authorRole || 'Autrice du carnet';
   const authorBio = site.authorBio || '';
   const aboutTitle = site.aboutTitle || 'Pourquoi ce carnet existe';
@@ -819,6 +855,7 @@ function renderAboutPage({ site }) {
   </header>
 
   <div class="reading-shell">
+    ${renderSamplePageNotice('Le contenu de cette page « Mon parcours »')}
     <section class="author-card" aria-label="Présentation de l'autrice">
       <p class="author-card__name">${escapeHtml(authorName)}</p>
       <p class="author-card__role">${escapeHtml(authorRole)}</p>
@@ -844,6 +881,8 @@ function renderResourcesPage() {
     <h1>Ressources, écoute et repères pour ne pas rester seule</h1>
     <p class="lead">Quand la douleur dure trop longtemps ou que le moral s'épuise, demander du soutien est un réflexe de soin légitime, à toute heure.</p>
   </header>
+
+  ${renderSamplePageNotice('Cette page « Besoin d’aide ? » regroupant les numéros d’écoute et associations')}
 
   <section class="resources-urgent-panel" aria-labelledby="urgent-help-heading">
     <h2 id="urgent-help-heading">Besoin d'écoute ou d'aide immédiate ?</h2>

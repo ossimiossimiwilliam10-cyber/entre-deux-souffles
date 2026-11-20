@@ -1,3 +1,9 @@
+/**
+ * Gestion centralisée de la configuration d'exécution et des limites de sécurité.
+ *
+ * Ce module normalise les variables d'environnement (PORT, HOST, BLOG_DATA_DIR, EXPORT_DIR)
+ * et garantit des valeurs de repli sûres ainsi qu'un objet de configuration immuable.
+ */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
