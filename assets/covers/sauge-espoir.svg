@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-sauge-espoir">
+  <title id="title-sauge-espoir">Illustration de feuilles de sauge déployées sur un horizon clair</title>
+  <defs>
+    <linearGradient id="sage-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8EDE7"/>
+      <stop offset="55%" stop-color="#F2F4EE"/>
+      <stop offset="100%" stop-color="#F9F5EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sage-sky)"/>
+  <path d="M0 320 Q250 285 500 320 T800 305 L800 500 L0 500 Z" fill="#CFE0D3" fill-opacity="0.5"/>
+  <path d="M0 385 Q240 355 480 390 T800 375 L800 500 L0 500 Z" fill="#4E6E5D" fill-opacity="0.18"/>
+  <path d="M0 440 Q280 418 540 445 T800 432 L800 500 L0 500 Z" fill="#4E6E5D" fill-opacity="0.28"/>
+  <path d="M120 455 C265 365 420 268 615 118" fill="none" stroke="#4E6E5D" stroke-width="4" stroke-linecap="round"/>
+  <path d="M275 352 C230 315 218 265 235 224 C276 250 292 302 275 352 Z" fill="#4E6E5D" fill-opacity="0.82"/>
+  <path d="M355 298 C398 282 448 292 482 325 C436 346 385 335 355 298 Z" fill="#708F7E" fill-opacity="0.8"/>
+  <path d="M432 246 C392 204 388 152 412 114 C448 148 456 198 432 246 Z" fill="#4E6E5D" fill-opacity="0.76"/>
+  <path d="M512 190 C558 175 606 184 638 214 C594 234 544 224 512 190 Z" fill="#708F7E" fill-opacity="0.85"/>
+  <path d="M578 142 C558 106 566 74 592 52 C614 82 608 116 578 142 Z" fill="#4E6E5D" fill-opacity="0.72"/>
+  <circle cx="624" cy="112" r="7" fill="#B5543E" fill-opacity="0.82"/>
+  <circle cx="496" cy="176" r="5" fill="#B5543E" fill-opacity="0.75"/>
+</svg>

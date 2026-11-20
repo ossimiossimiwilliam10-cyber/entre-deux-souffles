@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-repit-prune">
+  <title id="title-repit-prune">Illustration apaisée de vagues calmes aux nuances prune et parchemin</title>
+  <defs>
+    <linearGradient id="dusk-prune" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F2EAE0"/>
+      <stop offset="60%" stop-color="#EADBD3"/>
+      <stop offset="100%" stop-color="#E4D2CB"/>
+    </linearGradient>
+    <linearGradient id="wave-plum" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6D3B47" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#6D3B47" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#5C534C" stop-opacity="0.42"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#dusk-prune)"/>
+  <circle cx="170" cy="135" r="58" fill="#F6E6E2" fill-opacity="0.88"/>
+  <circle cx="192" cy="126" r="52" fill="#EFE4DB" fill-opacity="0.95"/>
+  <path d="M0 245 Q200 205 400 245 T800 235 L800 500 L0 500 Z" fill="#6D3B47" fill-opacity="0.14"/>
+  <path d="M0 295 Q220 258 420 298 T800 288 L800 500 L0 500 Z" fill="#5C534C" fill-opacity="0.16"/>
+  <path d="M0 345 Q190 315 390 350 T800 340 L800 500 L0 500 Z" fill="#6D3B47" fill-opacity="0.28"/>
+  <path d="M0 398 Q230 370 450 402 T800 392 L800 500 L0 500 Z" fill="url(#wave-plum)"/>
+  <path d="M688 95 C678 180 658 265 628 355" fill="none" stroke="#5C534C" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.7"/>
+  <path d="M675 162 C642 178 625 202 622 224 C650 212 668 190 675 162 Z" fill="#4E6E5D" fill-opacity="0.58"/>
+  <path d="M662 222 C692 238 708 262 710 284 C684 272 668 250 662 222 Z" fill="#6D3B47" fill-opacity="0.45"/>
+  <path d="M648 278 C616 294 600 316 598 338 C624 326 640 304 648 278 Z" fill="#4E6E5D" fill-opacity="0.52"/>
+</svg>

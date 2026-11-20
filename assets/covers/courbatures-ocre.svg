@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-courbatures-ocre">
+  <title id="title-courbatures-ocre">Illustration chaleureuse de courbes ocre miel et de tiges végétales</title>
+  <defs>
+    <linearGradient id="ochre-base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F9F5EE"/>
+      <stop offset="100%" stop-color="#EFE4CE"/>
+    </linearGradient>
+    <linearGradient id="warm-ribbon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A87032" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#B5543E" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#A87032" stop-opacity="0.58"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#ochre-base)"/>
+  <circle cx="590" cy="175" r="118" fill="#A87032" fill-opacity="0.16"/>
+  <path d="M-20 310 C180 220 380 390 580 280 C680 225 745 200 820 225" fill="none" stroke="url(#warm-ribbon)" stroke-width="58" stroke-linecap="round"/>
+  <path d="M-20 385 C170 305 390 450 610 345 C700 302 765 288 820 305" fill="none" stroke="#B5543E" stroke-opacity="0.22" stroke-width="34" stroke-linecap="round"/>
+  <path d="M160 500 C175 370 218 250 285 135" fill="none" stroke="#A87032" stroke-width="3" stroke-linecap="round"/>
+  <path d="M230 500 C250 385 295 275 362 175" fill="none" stroke="#8C5B24" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.8"/>
+  <ellipse cx="268" cy="162" rx="9" ry="22" transform="rotate(-28 268 162)" fill="#A87032" fill-opacity="0.72"/>
+  <ellipse cx="242" cy="202" rx="9" ry="22" transform="rotate(24 242 202)" fill="#A87032" fill-opacity="0.64"/>
+  <ellipse cx="222" cy="246" rx="9" ry="22" transform="rotate(-26 222 246)" fill="#B5543E" fill-opacity="0.55"/>
+  <ellipse cx="346" cy="202" rx="8" ry="20" transform="rotate(-24 346 202)" fill="#8C5B24" fill-opacity="0.65"/>
+  <ellipse cx="320" cy="244" rx="8" ry="20" transform="rotate(26 320 244)" fill="#A87032" fill-opacity="0.58"/>
+</svg>

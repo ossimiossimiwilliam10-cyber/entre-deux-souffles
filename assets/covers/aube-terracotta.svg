@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-labelledby="title-aube-terracotta">
+  <title id="title-aube-terracotta">Illustration d'une aube douce aux tons terre cuite et papier lin</title>
+  <defs>
+    <linearGradient id="sky-aube" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F9F5EE"/>
+      <stop offset="65%" stop-color="#F6ECE2"/>
+      <stop offset="100%" stop-color="#F2EAE0"/>
+    </linearGradient>
+    <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#B5543E" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#C86D56" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#B5543E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill-front" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B5543E" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#98412E" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky-aube)"/>
+  <circle cx="485" cy="230" r="175" fill="url(#sun-glow)"/>
+  <circle cx="485" cy="230" r="88" fill="#B5543E" fill-opacity="0.84"/>
+  <path d="M0 325 Q180 260 390 310 T800 290 L800 500 L0 500 Z" fill="#E2D7C9" fill-opacity="0.65"/>
+  <path d="M0 370 Q240 315 470 365 T800 345 L800 500 L0 500 Z" fill="#D9B6A7" fill-opacity="0.78"/>
+  <path d="M0 420 Q210 382 440 418 T800 395 L800 500 L0 500 Z" fill="url(#hill-front)"/>
+  <path d="M625 500 C618 415 632 330 658 248" fill="none" stroke="#4E6E5D" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M636 378 C602 360 582 336 576 312 C606 318 626 342 636 378 Z" fill="#4E6E5D" fill-opacity="0.82"/>
+  <path d="M645 322 C676 300 704 294 726 304 C702 326 672 334 645 322 Z" fill="#4E6E5D" fill-opacity="0.75"/>
+  <path d="M652 272 C630 248 626 226 634 206 C654 222 662 246 652 272 Z" fill="#708F7E" fill-opacity="0.85"/>
+  <path d="M685 500 C680 432 695 375 724 328" fill="none" stroke="#98412E" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M698 408 C726 392 746 386 764 394 C746 412 722 418 698 408 Z" fill="#98412E" fill-opacity="0.65"/>
+  <circle cx="725" cy="326" r="6" fill="#B5543E" fill-opacity="0.85"/>
+</svg>
