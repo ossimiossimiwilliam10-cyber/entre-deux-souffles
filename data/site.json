@@ -50,7 +50,7 @@
       "items": [
         "Des explications claires et sans jargon sur les mécanismes de l'endométriose.",
         "Des récits honnêtes sur le manque de répit, les courbatures diffuses et l'impact sur la vie sociale ou professionnelle.",
-        "Une parole sans tabou sur les idées sombres qui peuvent surgir quand l'épuisement dure trop longtemps, toujours accompagnée de ressources d'aide concrètes.",
+        "Une parole sincère sur la fatigue morale et la charge émotionnelle qui peuvent surgir quand l'épuisement dure trop longtemps.",
         "Des repères doux et réalistes pour montrer qu'on peut construire une vie digne, habitable et lumineuse malgré la maladie."
       ]
     },
@@ -74,8 +74,8 @@
     },
     {
       "slug": "idees-sombres",
-      "label": "Traverser les idées sombres",
-      "description": "Mettre des mots sur l'épuisement moral, la détresse et les ressources pour ne pas rester seule."
+      "label": "Épuisement moral et charge mentale",
+      "description": "Mettre des mots sur la fatigue émotionnelle, le découragement face à la douleur chronique et l'importance d'être entourée."
     },
     {
       "slug": "courbatures-fatigue",

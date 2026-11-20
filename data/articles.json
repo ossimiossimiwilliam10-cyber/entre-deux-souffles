@@ -253,11 +253,11 @@
     {
       "id": "art-idees-sombres-sans-tabou",
       "slug": "parler-des-idees-sombres-sans-tabou",
-      "title": "Quand la douleur fait naître l'envie de tout arrêter : parler des idées sombres sans tabou",
-      "subtitle": "Rompre le silence autour de la détresse morale face à la douleur chronique, sans honte et avec des mains tendues.",
-      "excerpt": "Quand la souffrance physique dure sans horizon clair, des pensées sombres peuvent traverser l'esprit. En parler avec pudeur et rappeler qu'il existe des appuis immédiats.",
+      "title": "Quand le moral s'épuise autant que le corps : parler de la charge émotionnelle",
+      "subtitle": "Reconnaître la fatigue morale face à la douleur chronique, sans culpabilité et avec bienveillance envers soi-même.",
+      "excerpt": "Quand la douleur physique s'installe dans la durée, la fatigue émotionnelle et le découragement pèsent lourd. Voici comment mettre des mots sur cette charge invisible.",
       "category": "idees-sombres",
-      "tags": ["idées sombres", "santé mentale", "3114", "soutien", "tabou"],
+      "tags": ["charge mentale", "fatigue morale", "écoute", "soutien"],
       "mood": "temoignage",
       "cover": {
         "type": "preset",
@@ -265,67 +265,62 @@
         "imageUrl": "/assets/covers/nuit-etoilee.svg",
         "alt": "Illustration d'une nuit feutrée éclairée d'une lueur chaude et de fines étoiles"
       },
-      "readingTimeMinutes": 3,
+      "readingTimeMinutes": 2,
       "status": "published",
       "featured": false,
-      "showSupportBanner": true,
-      "authorNote": "[Article rédigé uniquement en guise d'exemple pour illustrer le design — librement modifiable ou supprimable par Ann-Princesse] Si vous lisez ce texte un soir trop lourd, sachez que vous pouvez appeler le 3114 à toute heure. Vous méritez d'être entendue et soutenue.",
+      "showSupportBanner": false,
+      "authorNote": "[Article rédigé uniquement en guise d'exemple pour illustrer le design — librement modifiable ou supprimable par Ann-Princesse] Prendre soin de son moral fait pleinement partie du parcours face à l'endométriose.",
       "blocks": [
         {
           "id": "a4-b1",
           "type": "paragraph",
-          "text": "Il y a des sujets que l'on garde longtemps verrouillés, par peur d'effrayer ceux qu'on aime ou de paraître ingrate envers la vie. Pourtant, quand une douleur chronique s'installe pendant des mois, voire des années, l'épuisement moral peut devenir aussi vertigineux que la douleur physique. Un soir, une pensée glisse parfois sans prévenir : **l'envie que tout s'arrête**."
+          "text": "On parle souvent des symptômes physiques de l'endométriose, mais beaucoup plus rarement de l'usure intérieure qu'elle provoque. Pourtant, quand une douleur chronique s'installe pendant des mois, voire des années, **la fatigue morale** devient parfois aussi lourde à porter que la fatigue du corps."
         },
         {
           "id": "a4-b2",
           "type": "heading",
-          "text": "Vouloir que la souffrance cesse n'est pas un manque de courage"
+          "text": "Le droit d'être fatiguée sans devoir toujours sourire"
         },
         {
           "id": "a4-b3",
           "type": "paragraph",
-          "text": "Pendant longtemps, la honte m'a empêchée d'avouer que ces idées sombres me traversaient lors des longues nuits d'insomnie. On entend tant de discours qui glorifient le fait d'être « une guerrière » qu'on finit par croire que flancher signifie être faible. C'est faux. Désirer que la douleur s'éteigne, se sentir à bout face à un corps qui ne répond plus, est une réaction humaine à une surcharge prolongée et non entendue."
+          "text": "On entend souvent des discours qui invitent à rester « forte » en toutes circonstances. Avec le temps, cette injonction finit par peser : on croit que flancher ou pleurer après une semaine difficile signifie manquer de courage. C'est tout l'inverse. Accueillir son découragement est une réaction saine et humaine face à une surcharge prolongée."
         },
         {
           "id": "a4-b4",
           "type": "quote",
-          "text": "On ne veut pas forcément quitter la vie ; on veut d'abord cesser de souffrir sans fin et retrouver un peu d'air.",
+          "text": "Accepter que certains jours soient plus fragiles, c'est déjà s'offrir un premier espace de respiration.",
           "attribution": "Ann-Princesse"
         },
         {
           "id": "a4-b5",
           "type": "heading",
-          "text": "Pourquoi le silence aggrave le vertige"
+          "text": "Pourquoi poser des mots apaise la charge mentale"
         },
         {
           "id": "a4-b6",
           "type": "paragraph",
-          "text": "Le vrai danger de ces pensées naît de l'isolement. Quand on n'ose en parler ni à son entourage, ni à son médecin, la détresse tourne en boucle fermée. On finit par se convaincre que personne ne peut comprendre, ou qu'on représente un poids pour les autres. Poser ces mots à voix haute — même maladroitement, même en pleurant — casse déjà une partie de cet enfermement intérieur."
+          "text": "Garder pour soi ses inquiétudes face aux examens médicaux, aux projets décalés ou à l'incompréhension de certains interlocuteurs renforce le sentiment de solitude. Poser ces mots à l'écrit ou auprès d'une personne de confiance permet de déposer une partie de ce sac à dos invisible."
         },
         {
           "id": "a4-b7",
           "type": "list",
           "items": [
-            "Confier simplement à une personne de confiance : « En ce moment, la douleur me pèse au point d'avoir des idées très noires. »",
-            "Dire à son médecin généraliste ou à sa sage-femme que le moral est atteint, au même titre que le ventre ou le dos, afin d'ajuster la prise en charge.",
-            "Appeler une ligne d'écoute professionnelle quand on ne veut pas réveiller ses proches ou qu'on préfère parler de façon anonyme et libre."
+            "Expliquer simplement à un proche de confiance que la fatigue du jour est autant morale que physique.",
+            "Mentionner lors des consultations médicales l'impact de la douleur sur le sommeil et le moral.",
+            "Échanger avec des associations de patientes qui comprennent immédiatement ce quotidien sans qu'il soit nécessaire de tout justifier."
           ]
         },
         {
           "id": "a4-b8",
           "type": "callout",
-          "title": "Des oreilles formées, gratuites et disponibles maintenant",
-          "text": "En France, le **3114** est le numéro national de prévention du suicide : des infirmiers et psychologues répondent **24h/24 et 7j/7**, gratuitement et en toute confidentialité. Vous pouvez aussi contacter **S.O.S Amitié** au **09 72 39 40 50**, **Fil Santé Jeunes** au **0800 235 236** (pour les 12–25 ans), ou le **15 / 112** en cas d'urgence immédiate."
+          "title": "S'entourer et ne pas rester isolée",
+          "text": "Des associations comme **EndoFrance** et **EndoMind** proposent des rencontres, des groupes d'échange et des repères fiables pour accompagner les personnes concernées et leurs proches tout au long du parcours."
         },
         {
           "id": "a4-b9",
           "type": "paragraph",
-          "text": "Demander de l'aide psychologique ou appeler le 3114 ne veut pas dire qu'on a échoué. Cela signifie au contraire qu'on refuse de porter une charge trop lourde toute seule. La page Ressources de ce blog regroupe tous ces contacts pour qu'ils restent toujours à portée de main, de jour comme de nuit."
-        },
-        {
-          "id": "a4-b10",
-          "type": "paragraph",
-          "text": "Les idées sombres ne sont pas une fatalité définitive : ce sont des signaux d'alarme qui disent à quel point vous avez besoin de réconfort, de soulagement médical et d'une présence bienveillante à vos côtés."
+          "text": "Prendre soin de son bien-être émotionnel n'est jamais un luxe secondaire : c'est un appui précieux pour traverser les périodes plus denses et préserver sa douceur au quotidien."
         }
       ],
       "createdAt": "2026-10-14T09:00:00.000Z",

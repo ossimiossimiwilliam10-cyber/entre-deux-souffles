@@ -115,7 +115,7 @@ function formatFrenchDate(isoStr) {
 }
 
 function isSensitiveArticle(article) {
-  return Boolean(article && (article.showSupportBanner === true || article.category === 'idees-sombres'));
+  return Boolean(article && article.showSupportBanner === true);
 }
 
 function resolveSafeCover(cover, fallbackTitle) {
@@ -299,7 +299,7 @@ function renderLayout({
     { key: 'articles', href: '/articles', label: 'Les carnets' },
     { key: 'comprendre', href: '/comprendre', label: 'Comprendre' },
     { key: 'about', href: '/a-propos', label: 'Mon parcours' },
-    { key: 'resources', href: '/ressources', label: "Besoin d'aide ?", isHelp: true },
+    { key: 'resources', href: '/ressources', label: 'Associations & repères', isHelp: true },
   ];
 
   const navHtml = navItems
@@ -361,10 +361,6 @@ function renderLayout({
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-support-strip">
-        <p><strong>Besoin d'être écoutée ?</strong> En France, le <strong>3114</strong> répond 24h/24 et 7j/7 (gratuit et confidentiel). En urgence, composez le <strong>15</strong> ou le <strong>112</strong>.</p>
-        <a class="btn btn-soft" href="/ressources">Ressources &amp; aide</a>
-      </div>
       <div class="footer-grid">
         <div class="footer-col">
           <h2>${escapeHtml(blogTitle)}</h2>
@@ -510,16 +506,6 @@ function renderHomePage({ site, articles }) {
   </section>
 
   ${recentHtml}
-
-  <section class="section-block" aria-label="Soutien immédiat">
-    <div class="support-home-card">
-      <div class="support-home-card__copy">
-        <h2>Tu n'es pas seule face à la douleur</h2>
-        <p>Si l'épuisement devient trop lourd ou que des idées sombres s'installent, le <strong>3114</strong> écoute gratuitement et confidentiellement 24h/24 et 7j/7.</p>
-      </div>
-      <a class="btn btn-soft" href="/ressources">Trouver de l'aide maintenant</a>
-    </div>
-  </section>
 </div>`;
 }
 
@@ -639,8 +625,6 @@ function renderThemePage({ site, category, themeArticles }) {
   <div class="filter-pills" style="margin-bottom: 1.75rem;">
     ${siblingPills}
   </div>
-
-  ${isDarkTheme ? renderSupportBox({ id: 'soutien-theme-3114', compact: true }) : ''}
 
   ${contentHtml}
 </div>`;
@@ -877,42 +861,12 @@ function renderAboutPage({ site }) {
 function renderResourcesPage() {
   return `<div class="container">
   <header class="page-header">
-    <p class="eyebrow">Soutien, écoute &amp; associations</p>
-    <h1>Ressources, écoute et repères pour ne pas rester seule</h1>
-    <p class="lead">Quand la douleur dure trop longtemps ou que le moral s'épuise, demander du soutien est un réflexe de soin légitime, à toute heure.</p>
+    <p class="eyebrow">Associations &amp; accompagnement</p>
+    <h1>Associations et repères utiles autour de l'endométriose</h1>
+    <p class="lead">Des pistes d'information fiables, des associations de patientes et des conseils pratiques pour préparer vos rendez-vous médicaux.</p>
   </header>
 
-  ${renderSamplePageNotice('Cette page « Besoin d’aide ? » regroupant les numéros d’écoute et associations')}
-
-  <section class="resources-urgent-panel" aria-labelledby="urgent-help-heading">
-    <h2 id="urgent-help-heading">Besoin d'écoute ou d'aide immédiate ?</h2>
-    <p>Si vous traversez une détresse morale, des idées noires ou une crise insupportable, ces lignes sont là pour vous répondre sans jugement.</p>
-    <div class="resources-grid">
-      <article class="resource-card">
-        <h3>3114 — Prévention du suicide</h3>
-        <a class="resource-phone" href="tel:3114">3114</a>
-        <p>Disponible <strong>24h/24 et 7j/7</strong>, appel <strong>gratuit</strong> et <strong>confidentiel</strong>. Des infirmiers et psychologues formés vous écoutent, pour vous ou pour un proche inquiet.</p>
-        <p><a href="https://3114.fr" rel="noopener noreferrer">Site officiel : 3114.fr</a></p>
-      </article>
-      <article class="resource-card">
-        <h3>Urgences médicales</h3>
-        <a class="resource-phone" href="tel:15">15 ou 112</a>
-        <p>Le <strong>15</strong> (SAMU) ou le <strong>112</strong> (numéro d'urgence européen) sont joignables <strong>24h/24</strong> en cas de douleur aiguë inquiétante ou de danger immédiat.</p>
-      </article>
-      <article class="resource-card">
-        <h3>S.O.S Amitié</h3>
-        <a class="resource-phone" href="tel:0972394050">09 72 39 40 50</a>
-        <p>Écoute bienveillante, anonyme et sans jugement, disponible <strong>24h/24 et 7j/7</strong> (numéro non surtaxé).</p>
-        <p><a href="https://www.sosamitie.org" rel="noopener noreferrer">Site : sosamitie.org</a></p>
-      </article>
-      <article class="resource-card">
-        <h3>Fil Santé Jeunes (12–25 ans)</h3>
-        <a class="resource-phone" href="tel:0800235236">0800 235 236</a>
-        <p>Appel <strong>gratuit et anonyme</strong>, 7j/7 de 9h à 23h, pour parler de santé physique, mentale ou de mal-être.</p>
-        <p><a href="https://www.filsantejeunes.com" rel="noopener noreferrer">Site : filsantejeunes.com</a></p>
-      </article>
-    </div>
-  </section>
+  ${renderSamplePageNotice('Cette page « Associations & repères »')}
 
   <section class="section-block" aria-labelledby="assoc-heading">
     <div class="section-heading">
@@ -1209,10 +1163,6 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
 
       <div class="admin-checks-row">
         <label class="admin-check-label">
-          <input id="article-support-banner" type="checkbox">
-          <span>Afficher l'encadré d'écoute et de soutien 24h/24 (3114) en haut de cet article</span>
-        </label>
-        <label class="admin-check-label">
           <input id="article-featured" type="checkbox">
           <span>Mettre cet article à la une sur la page d'accueil</span>
         </label>
@@ -1330,8 +1280,8 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
           <p>Vous pouvez choisir l'une des sept illustrations douces intégrées au carnet ou importer votre propre photo (PNG, JPEG ou WebP jusqu'à 5 Mo).</p>
         </li>
         <li class="gesture-item">
-          <h3>3. Aborder les sujets sensibles avec bienveillance</h3>
-          <p>Pour les textes évoquant la détresse morale ou les idées sombres, cochez l'encadré d'écoute <strong>3114</strong> : un repère rassurant s'affichera automatiquement en haut de l'article.</p>
+          <h3>3. Personnaliser l'accueil et les thématiques</h3>
+          <p>Vous pouvez choisir de mettre un récit à la une sur la page d'accueil et le classer dans la thématique qui lui correspond le mieux.</p>
         </li>
         <li class="gesture-item">
           <h3>4. Exporter et sauvegarder en un clic</h3>

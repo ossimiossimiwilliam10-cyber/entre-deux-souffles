@@ -40,8 +40,8 @@ const DEFAULT_CATEGORIES = [
   },
   {
     slug: 'idees-sombres',
-    label: 'Traverser les idées sombres',
-    description: "Mettre des mots sur l'épuisement moral, la détresse et les ressources pour ne pas rester seule.",
+    label: 'Épuisement moral et charge mentale',
+    description: "Mettre des mots sur la fatigue émotionnelle, le découragement face à la douleur chronique et l'importance d'être entourée.",
   },
   {
     slug: 'courbatures-fatigue',
@@ -532,7 +532,7 @@ function normalizeArticlePayload(payload, site, existingArticles, existingArticl
 
   const showSupportBanner = payload.showSupportBanner !== undefined
     ? Boolean(payload.showSupportBanner)
-    : (existingArticle ? Boolean(existingArticle.showSupportBanner) : category === 'idees-sombres');
+    : (existingArticle ? Boolean(existingArticle.showSupportBanner) : false);
 
   const authorNote = payload.authorNote !== undefined
     ? normalizeString(payload.authorNote, 1000)

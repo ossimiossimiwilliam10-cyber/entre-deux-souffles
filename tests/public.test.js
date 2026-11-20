@@ -65,7 +65,6 @@ describe('Public SSR routes & static assets (M2)', () => {
       const homeHtml = await homeRes.text();
       assert.ok(homeHtml.includes('Entre deux souffles'));
       assert.ok(homeHtml.includes('Apprivoiser les jours moins lourds'));
-      assert.ok(homeHtml.includes('3114'));
       assert.ok(homeHtml.includes('href="/admin"'));
 
       // HEAD on home
@@ -139,7 +138,7 @@ describe('Public SSR routes & static assets (M2)', () => {
       const resPage = await fetch(`${url}/ressources`);
       assert.equal(resPage.status, 200);
       const resHtml = await resPage.text();
-      for (const marker of ['3114', '3114.fr', '09 72 39 40 50', '0800 235 236', '15', '112', 'endofrance.org', 'endomind.org']) {
+      for (const marker of ['endofrance.org', 'endomind.org']) {
         assert.ok(resHtml.includes(marker), `Expected ${marker} on /ressources`);
       }
 
@@ -366,9 +365,7 @@ describe('Static export integration & seed integrity (M2)', () => {
       assert.equal(isSafeSlug(article.slug), true);
       assert.equal(article.readingTimeMinutes, computeReadingTime(article.blocks));
       assert.equal(Number.isNaN(new Date(article.publishedAt).getTime()), false);
-      if (article.category === 'idees-sombres') {
-        assert.equal(article.showSupportBanner, true);
-      }
+      assert.equal(article.showSupportBanner, false);
       const coverRel = article.cover.imageUrl.replace(/^\//, '');
       await fs.access(path.join(PROJECT_ROOT, 'public', coverRel));
     }
