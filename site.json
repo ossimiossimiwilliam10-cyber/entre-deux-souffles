@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "blogTitle": "Entre deux souffles",
+  "tagline": "Carnet d'endométriose : comprendre la maladie sans jargon, dire l'indicible et apprendre à vivre avec.",
+  "authorName": "Ann-Princesse",
+  "authorRole": "Autrice du carnet, concernée par l'endométriose",
+  "authorBio": "[Présentation rédigée à titre d'exemple pour illustrer la mise en page] Diagnostiquée après sept années de questions sans réponse, je tiens ce carnet pour poser des mots simples sur le quotidien avec l'endométriose, partager des repères fiables et rappeler qu'aucune douleur ne mérite le silence.",
+  "aboutTitle": "Pourquoi ce carnet existe",
+  "publicUrl": "https://ossimiossimiwilliam10-cyber.github.io/entre-deux-souffles",
+  "contactEmail": "",
+  "aboutBlocks": [
+    {
+      "id": "about-0",
+      "type": "callout",
+      "title": "Contenu rédigé uniquement en guise d'exemple (Maquette)",
+      "text": "Ce texte de présentation a été rédigé uniquement à titre d'exemple afin d'illustrer le rendu visuel de cette page dans le design. Ann-Princesse pourra librement le modifier ou le remplacer par ses propres mots depuis l'Espace d'écriture."
+    },
+    {
+      "id": "about-1",
+      "type": "heading",
+      "text": "Sept ans à chercher un nom pour une douleur bien réelle"
+    },
+    {
+      "id": "about-2",
+      "type": "paragraph",
+      "text": "Pendant longtemps, chaque mois ramenait la même scène : le ventre noué, les jambes lourdes, l'impression de devoir sourire au bureau alors que tout tirait à l'intérieur. À chaque consultation, la même phrase revenait comme une porte fermée : « C'est normal d'avoir mal pendant ses règles, il faut prendre patience. »"
+    },
+    {
+      "id": "about-3",
+      "type": "paragraph",
+      "text": "Il m'a fallu sept années pour entendre enfin le mot « endométriose ». Ce diagnostic n'a pas effacé la fatigue ni les crises, mais il m'a rendu quelque chose d'essentiel : le droit de me croire, de ne plus m'excuser d'être épuisée et de comprendre ce que mon corps traversait."
+    },
+    {
+      "id": "about-4",
+      "type": "quote",
+      "text": "Nommer la douleur ne la fait pas disparaître, mais cela lui retire immédiatement sa solitude.",
+      "attribution": "Ann-Princesse"
+    },
+    {
+      "id": "about-5",
+      "type": "heading",
+      "text": "Ce que vous trouverez entre ces pages"
+    },
+    {
+      "id": "about-6",
+      "type": "paragraph",
+      "text": "Ce blog est pensé comme un cahier posé sur une table calme. On y parle de biologie avec des mots de tous les jours, pour que les personnes concernées comme leurs proches saisissent enfin pourquoi cette maladie dépasse largement la semaine des règles."
+    },
+    {
+      "id": "about-7",
+      "type": "list",
+      "items": [
+        "Des explications claires et sans jargon sur les mécanismes de l'endométriose.",
+        "Des récits honnêtes sur le manque de répit, les courbatures diffuses et l'impact sur la vie sociale ou professionnelle.",
+        "Une parole sincère sur la fatigue morale et la charge émotionnelle qui peuvent surgir quand l'épuisement dure trop longtemps.",
+        "Des repères doux et réalistes pour montrer qu'on peut construire une vie digne, habitable et lumineuse malgré la maladie."
+      ]
+    },
+    {
+      "id": "about-8",
+      "type": "callout",
+      "title": "Un mot important avant de lire",
+      "text": "Je ne suis pas médecin : je partage ici un vécu personnel et des repères issus d'associations reconnues. Chaque endométriose est singulière. Si vous reconnaissez vos symptômes dans ces lignes, vous méritez d'être écoutée par un professionnel de santé formé."
+    }
+  ],
+  "categories": [
+    {
+      "slug": "comprendre-endometriose",
+      "label": "Comprendre l'endométriose",
+      "description": "Des repères clairs et accessibles pour expliquer la maladie sans jargon médical."
+    },
+    {
+      "slug": "manque-de-repit",
+      "label": "Le manque de répit",
+      "description": "Quand la douleur ne laisse aucune pause entre les crises et pèse sur chaque journée."
+    },
+    {
+      "slug": "idees-sombres",
+      "label": "Épuisement moral et charge mentale",
+      "description": "Mettre des mots sur la fatigue émotionnelle, le découragement face à la douleur chronique et l'importance d'être entourée."
+    },
+    {
+      "slug": "courbatures-fatigue",
+      "label": "Courbatures et corps épuisé",
+      "description": "Douleurs diffuses, fatigue profonde, tensions musculaires et écoute du corps."
+    },
+    {
+      "slug": "impact-sur-la-vie",
+      "label": "Impact sur la vie",
+      "description": "Travail, proches, projets, vie sociale : comment la maladie redessine le quotidien."
+    },
+    {
+      "slug": "vivre-avec",
+      "label": "Vivre avec",
+      "description": "Apprivoiser son rythme, trouver des appuis et préserver des espaces de souffle."
+    }
+  ]
+}
