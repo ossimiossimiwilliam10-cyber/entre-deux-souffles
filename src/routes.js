@@ -9,15 +9,43 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {
+  buildClearedCookie,
+  buildSessionCookie,
+  isLoopbackRequest,
+  isSameOriginRequest,
+  isSecureRequest,
+} from './auth.js';
 import { exportStaticSite } from './exporter.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import * as store from './store.js';
 import {
+  renderAccessPage,
   renderAdminPage,
   renderAdminPlaceholder,
   renderArticlePreview,
   renderPage,
 } from './templates.js';
+
+const MAX_FORM_BODY_BYTES = 16 * 1024;
+const FAILED_LOGIN_DELAY_MS = 400;
+
+/**
+ * Politique de contenu : seuls les fichiers du blog lui-même peuvent s'exécuter ou être chargés.
+ * Les styles en ligne restent permis (quelques attributs style dans les gabarits).
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 const MIME_TYPES = Object.freeze({
   '.css': 'text/css; charset=utf-8',
@@ -38,17 +66,21 @@ function buildSecurityHeaders(extraHeaders = {}) {
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'same-origin',
-    'X-Frame-Options': 'SAMEORIGIN',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
     ...extraHeaders,
   };
 }
 
-function sendHtml(req, res, statusCode, html) {
+function sendHtml(req, res, statusCode, html, extraHeaders = {}) {
   res.writeHead(
     statusCode,
     buildSecurityHeaders({
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     })
   );
   if (req.method !== 'HEAD') {
@@ -56,6 +88,22 @@ function sendHtml(req, res, statusCode, html) {
   } else {
     res.end();
   }
+}
+
+function sendRedirect(req, res, location, extraHeaders = {}) {
+  res.writeHead(
+    303,
+    buildSecurityHeaders({
+      Location: location,
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    })
+  );
+  res.end();
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function sendJson(req, res, statusCode, payload, extraHeaders = {}) {
@@ -174,6 +222,15 @@ async function readRawBuffer(req, maxBytes, tooLargeMessage) {
   return Buffer.concat(chunks, total);
 }
 
+async function readFormBody(req) {
+  const buf = await readRawBuffer(
+    req,
+    MAX_FORM_BODY_BYTES,
+    'Les informations envoyées dépassent la taille maximale autorisée.'
+  );
+  return new URLSearchParams(buf.toString('utf8'));
+}
+
 async function readJsonBody(req, maxBytes) {
   const buf = await readRawBuffer(
     req,
@@ -240,10 +297,40 @@ function detectRasterImage(buffer) {
   return null;
 }
 
-async function handleApiRequest(req, res, { config, url, pathname, method }) {
+async function handleApiRequest(req, res, { config, url, pathname, method, auth }) {
   try {
     if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
       sendJson(req, res, 200, { ok: true });
+      return;
+    }
+
+    // Tout ce qui touche à l'Espace d'écriture exige une session ouverte, et toute modification
+    // doit venir d'une page du blog lui-même.
+    if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+      if (!auth || !auth.hasValidSession(req)) {
+        sendJson(req, res, 401, {
+          error: "Votre session est terminée : merci de vous reconnecter à l'Espace d'écriture.",
+        });
+        return;
+      }
+      if (method !== 'GET' && method !== 'HEAD' && !isSameOriginRequest(req)) {
+        sendJson(req, res, 403, {
+          error: "Cette demande n'a pas été reconnue. Rouvrez l'Espace d'écriture et réessayez.",
+        });
+        return;
+      }
+    }
+
+    if (pathname === '/api/admin/mot-de-passe' && method === 'PUT') {
+      const body = await readJsonBody(req, config.maxJsonBodyBytes);
+      const result = await auth.changePassword(body.actuel, body.nouveau, body.confirmation);
+      if (!result.ok) {
+        sendJson(req, res, 400, { error: result.error });
+        return;
+      }
+      sendJson(req, res, 200, { ok: true }, {
+        'Set-Cookie': buildSessionCookie(result.token, { secure: isSecureRequest(req) }),
+      });
       return;
     }
 
@@ -417,13 +504,97 @@ async function handleApiRequest(req, res, { config, url, pathname, method }) {
   }
 }
 
-export async function handleRequest(req, res, { config, url }) {
+async function handleAccessForm(req, res, { pathname, auth }) {
+  const site = await store.getSite();
+  const secure = isSecureRequest(req);
+
+  if (!isSameOriginRequest(req)) {
+    let mode = 'connexion';
+    if (!(await auth.isConfigured())) {
+      mode = isLoopbackRequest(req) ? 'creation' : 'distant';
+    }
+    sendHtml(req, res, 403, renderAccessPage({
+      site,
+      mode,
+      message: "Cette demande n'a pas été reconnue. Rouvrez l'Espace d'écriture et réessayez.",
+      isError: true,
+    }));
+    return;
+  }
+
+  if (pathname === '/admin/deconnexion') {
+    auth.logout(req);
+    sendRedirect(req, res, '/admin', { 'Set-Cookie': buildClearedCookie({ secure }) });
+    return;
+  }
+
+  const form = await readFormBody(req);
+  const configured = await auth.isConfigured();
+
+  if (pathname === '/admin/premier-acces') {
+    if (!isLoopbackRequest(req)) {
+      sendHtml(req, res, 403, renderAccessPage({ site, mode: 'distant' }));
+      return;
+    }
+    if (configured) {
+      sendRedirect(req, res, '/admin');
+      return;
+    }
+    const result = await auth.setInitialPassword(form.get('mot_de_passe') || '', form.get('confirmation') || '');
+    if (!result.ok) {
+      sendHtml(req, res, 400, renderAccessPage({ site, mode: 'creation', message: result.error, isError: true }));
+      return;
+    }
+    sendRedirect(req, res, '/admin', { 'Set-Cookie': buildSessionCookie(result.token, { secure }) });
+    return;
+  }
+
+  // /admin/connexion
+  if (!configured) {
+    sendRedirect(req, res, '/admin');
+    return;
+  }
+  const result = await auth.login(form.get('mot_de_passe') || '');
+  if (result.ok) {
+    sendRedirect(req, res, '/admin', { 'Set-Cookie': buildSessionCookie(result.token, { secure }) });
+    return;
+  }
+  await waitMs(FAILED_LOGIN_DELAY_MS);
+  if (result.locked) {
+    const minutes = Math.max(1, Math.ceil((result.retryAfterMs || 0) / 60000));
+    sendHtml(req, res, 429, renderAccessPage({
+      site,
+      mode: 'connexion',
+      message: `Trop d'essais manqués : l'entrée est bloquée pendant ${minutes} minute${minutes > 1 ? 's' : ''}.`,
+      isError: true,
+    }), { 'Retry-After': String(Math.ceil((result.retryAfterMs || 0) / 1000)) });
+    return;
+  }
+  const remaining = Number(result.remaining) || 0;
+  sendHtml(req, res, 401, renderAccessPage({
+    site,
+    mode: 'connexion',
+    message: `Mot de passe incorrect. Encore ${remaining} essai${remaining > 1 ? 's' : ''} avant un blocage de 15 minutes.`,
+    isError: true,
+  }));
+}
+
+export async function handleRequest(req, res, { config, url, auth }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    await handleApiRequest(req, res, { config, url, pathname, method });
+    await handleApiRequest(req, res, { config, url, pathname, method, auth });
+    return;
+  }
+
+  if (pathname === '/admin/connexion' || pathname === '/admin/premier-acces' || pathname === '/admin/deconnexion') {
+    if (method !== 'POST' || !auth) {
+      sendRedirect(req, res, '/admin');
+      return;
+    }
+    await handleAccessForm(req, res, { pathname, auth });
     return;
   }
 
@@ -464,6 +635,23 @@ export async function handleRequest(req, res, { config, url }) {
   }
 
   if (pathname === '/admin') {
+    if (!auth) {
+      sendHtml(req, res, 503, renderAccessPage({ site: await store.getSite(), mode: 'distant' }));
+      return;
+    }
+    if (!(await auth.isConfigured())) {
+      const site = await store.getSite();
+      if (isLoopbackRequest(req)) {
+        sendHtml(req, res, 200, renderAccessPage({ site, mode: 'creation' }));
+      } else {
+        sendHtml(req, res, 403, renderAccessPage({ site, mode: 'distant' }));
+      }
+      return;
+    }
+    if (!auth.hasValidSession(req)) {
+      sendHtml(req, res, 200, renderAccessPage({ site: await store.getSite(), mode: 'connexion' }));
+      return;
+    }
     const [site, allArticles, backups] = await Promise.all([
       store.getSite(),
       store.listArticles(),

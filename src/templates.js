@@ -288,6 +288,7 @@ function renderLayout({
   bodyHtml = '',
   extraStylesheet = '',
   extraScript = '',
+  noindex = false,
 }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const tagline = site.tagline || '';
@@ -333,6 +334,7 @@ function renderLayout({
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(pageTitle)}</title>
   ${description ? `<meta name="description" content="${escapeHtml(description)}">` : ''}
+  ${noindex ? '<meta name="robots" content="noindex, nofollow">' : ''}
   <link rel="stylesheet" href="/styles/main.css">
   ${extraStylesheet ? `<link rel="stylesheet" href="${escapeHtml(extraStylesheet)}">` : ''}
   <script src="/scripts/blog.js" defer></script>
@@ -1031,6 +1033,9 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     <div class="admin-header__actions">
       <button type="button" class="btn btn-primary" id="btn-create-article" data-admin-open-create>Nouvel article</button>
       <a class="btn btn-secondary" href="/">Voir le blog public</a>
+      <form method="post" action="/admin/deconnexion">
+        <button type="submit" class="btn btn-soft">Se déconnecter</button>
+      </form>
     </div>
   </header>
 
@@ -1240,6 +1245,29 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <button type="submit" class="btn btn-primary" id="btn-save-settings">Enregistrer les paramètres</button>
       </div>
     </form>
+
+    <form id="admin-password-form" class="admin-form">
+      <h2>Mot de passe de l'Espace d'écriture</h2>
+      <p class="admin-form__hint">Une phrase de quatre ou cinq mots est plus sûre qu'un mot compliqué, et plus facile à retenir. Changer le mot de passe ferme l'Espace d'écriture partout ailleurs.</p>
+      <input type="text" name="identifiant" autocomplete="username" value="${escapeHtml(site.authorName || '')}" hidden>
+      <div class="admin-field">
+        <label for="password-current">Mot de passe actuel</label>
+        <input id="password-current" type="password" class="admin-input" autocomplete="current-password" required>
+      </div>
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="password-new">Nouveau mot de passe (10 caractères au moins)</label>
+          <input id="password-new" type="password" class="admin-input" autocomplete="new-password" minlength="10" required>
+        </div>
+        <div class="admin-field">
+          <label for="password-confirm">Confirmez le nouveau mot de passe</label>
+          <input id="password-confirm" type="password" class="admin-input" autocomplete="new-password" minlength="10" required>
+        </div>
+      </div>
+      <div class="admin-editor-actions">
+        <button type="submit" class="btn btn-primary" id="btn-save-password">Changer le mot de passe</button>
+      </div>
+    </form>
   </section>
 
   <!-- Onglet 4 : Exporter & Sauvegarde -->
@@ -1314,11 +1342,97 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     bodyHtml,
     extraStylesheet: '/styles/admin.css',
     extraScript: '/scripts/admin.js',
+    noindex: true,
   });
 }
 
 export function renderAdminPlaceholder(site = {}) {
   return renderAdminPage({ site, articles: [], backups: [] });
+}
+
+const ACCESS_PAGES = Object.freeze({
+  creation: {
+    lead: "Avant d'écrire, choisissez le mot de passe qui protégera votre Espace d'écriture. Il vous sera demandé à chaque visite, ici comme depuis le lien de partage.",
+    action: '/admin/premier-acces',
+    button: 'Protéger mon Espace d’écriture',
+  },
+  connexion: {
+    lead: 'Entrez votre mot de passe pour écrire, illustrer et publier vos récits.',
+    action: '/admin/connexion',
+    button: 'Entrer dans l’Espace d’écriture',
+  },
+  distant: {
+    lead: "L'Espace d'écriture n'est pas encore protégé par un mot de passe. Celui-ci se choisit sur l'ordinateur qui accueille le blog, en ouvrant « Ouvrir-Mon-Blog ». Le lien de partage fonctionnera ensuite.",
+    action: '',
+    button: '',
+  },
+});
+
+/**
+ * Pages d'accès à l'Espace d'écriture : choix du premier mot de passe (sur l'ordinateur du blog
+ * seulement), connexion, ou refus quand le blog n'est pas encore protégé et que la demande vient
+ * du lien de partage. Formulaires classiques : aucun script n'est nécessaire pour entrer.
+ */
+export function renderAccessPage({ site = {}, mode = 'connexion', message = '', isError = false } = {}) {
+  const page = ACCESS_PAGES[mode] || ACCESS_PAGES.connexion;
+  const blogTitle = site.blogTitle || 'Entre deux souffles';
+  const messageHtml = message
+    ? `<div class="admin-toast${isError ? ' is-error' : ''}" role="alert">${escapeHtml(message)}</div>`
+    : '';
+
+  let formHtml = '';
+  if (mode === 'creation') {
+    formHtml = `<form class="admin-form" method="post" action="${page.action}">
+      <input type="text" name="identifiant" autocomplete="username" value="${escapeHtml(site.authorName || '')}" hidden>
+      <div class="admin-field">
+        <label for="access-password">Mot de passe (10 caractères au moins)</label>
+        <input id="access-password" class="admin-input" type="password" name="mot_de_passe" autocomplete="new-password" minlength="10" required autofocus>
+      </div>
+      <div class="admin-field">
+        <label for="access-confirmation">Confirmez le mot de passe</label>
+        <input id="access-confirmation" class="admin-input" type="password" name="confirmation" autocomplete="new-password" minlength="10" required>
+      </div>
+      <p class="admin-form__hint">Une phrase de quatre ou cinq mots est plus sûre qu'un mot compliqué, et plus facile à retenir.</p>
+      <div class="admin-editor-actions">
+        <button class="btn btn-primary" type="submit">${escapeHtml(page.button)}</button>
+      </div>
+    </form>`;
+  } else if (mode === 'connexion') {
+    formHtml = `<form class="admin-form" method="post" action="${page.action}">
+      <input type="text" name="identifiant" autocomplete="username" value="${escapeHtml(site.authorName || '')}" hidden>
+      <div class="admin-field">
+        <label for="access-password">Mot de passe</label>
+        <input id="access-password" class="admin-input" type="password" name="mot_de_passe" autocomplete="current-password" required autofocus>
+      </div>
+      <div class="admin-editor-actions">
+        <button class="btn btn-primary" type="submit">${escapeHtml(page.button)}</button>
+      </div>
+    </form>`;
+  }
+
+  const bodyHtml = `<div class="container admin-shell">
+  <header class="admin-header">
+    <div class="admin-header__intro">
+      <p class="eyebrow">Atelier de rédaction</p>
+      <h1>Espace d'écriture</h1>
+      <p>${escapeHtml(page.lead)}</p>
+    </div>
+    <div class="admin-header__actions">
+      <a class="btn btn-secondary" href="/">Voir le blog public</a>
+    </div>
+  </header>
+  ${messageHtml}
+  ${formHtml}
+</div>`;
+
+  return renderLayout({
+    pageTitle: `Espace d'écriture — ${blogTitle}`,
+    description: "Espace d'écriture du blog Entre deux souffles",
+    site,
+    bodyHtml,
+    extraStylesheet: '/styles/admin.css',
+    noindex: true,
+  });
 }
 
 export function renderPage(pageSpec = {}) {

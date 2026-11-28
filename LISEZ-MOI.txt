@@ -18,6 +18,15 @@ Votre navigateur s'ouvrira automatiquement sur la page d'accueil.
 Tout en bas de n'importe quelle page du blog, cliquez sur le lien :
   « Espace d'écriture »
 
+L'Espace d'écriture est protégé par un mot de passe. La première fois,
+sur l'ordinateur du blog, il vous demande d'en choisir un (10 caractères
+au moins ; une phrase de quatre ou cinq mots est idéale). Le lien de
+partage « Partager-En-Ligne » refuse de s'ouvrir tant qu'il n'est pas
+choisi. Après cinq essais manqués, l'entrée se bloque quinze minutes.
+Mot de passe oublié : sur l'ordinateur du blog, supprimez le fichier
+« acces » du dossier caché « .local », puis rouvrez l'Espace
+d'écriture pour en choisir un nouveau.
+
 Depuis cet Espace d'écriture visuel, vous pouvez :
   - Créer un nouvel article ou modifier un récit existant ;
   - Enregistrer un brouillon privé ou publier en un clic ;

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadPlaywright } from './helpers/playwright-loader.mjs';
-import { ServerNotFoundError } from './helpers/server-harness.mjs';
+import { ServerNotFoundError, latestAdminSession } from './helpers/server-harness.mjs';
 import { runTier1 } from './tier1.test.mjs';
 import { runTier2 } from './tier2.test.mjs';
 import { runTier3 } from './tier3.test.mjs';
@@ -61,6 +61,18 @@ async function main() {
 
   const pw = await loadPlaywright({ projectRoot: opts.projectRoot });
   const browser = await pw.chromium.launch({ headless: !opts.headed });
+
+  // Chaque nouveau navigateur d'essai reçoit la session du dernier serveur d'essai démarré :
+  // l'Espace d'écriture s'ouvre alors comme pour l'autrice connectée.
+  const openContext = browser.newContext.bind(browser);
+  browser.newContext = async (contextOptions) => {
+    const context = await openContext(contextOptions);
+    const session = latestAdminSession();
+    if (session) {
+      await context.addCookies([{ name: 'eds_session', value: session.token, url: session.baseUrl }]);
+    }
+    return context;
+  };
 
   const tierMap = {
     1: runTier1,

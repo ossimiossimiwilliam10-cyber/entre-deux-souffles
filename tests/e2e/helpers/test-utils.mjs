@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { adminSessionFor } from './server-harness.mjs';
 
 // Valid 1x1 RGB PNG (CRC-verified)
 export const VALID_PNG_BUFFER = Buffer.from([
@@ -39,6 +40,13 @@ export const VALID_WEBP_BUFFER = Buffer.from([
 
 export async function apiJson(baseUrl, routePath, options = {}) {
   const headers = { ...(options.headers || {}) };
+  // L'Espace d'écriture est protégé : les essais y entrent avec la session du serveur d'essai,
+  // depuis une page du blog lui-même (en-tête Origin).
+  const session = options.anonymous ? '' : adminSessionFor(baseUrl);
+  if (session && /^\/(api\/)?admin/.test(routePath)) {
+    headers.Cookie = headers.Cookie || `eds_session=${session}`;
+    headers.Origin = headers.Origin || new URL(baseUrl).origin;
+  }
   let body = options.body;
   if (body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body)) {
     headers['Content-Type'] = headers['Content-Type'] || 'application/json';

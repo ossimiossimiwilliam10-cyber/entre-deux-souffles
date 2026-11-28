@@ -1236,7 +1236,7 @@ export async function runTier1(ctx) {
       name: 'F10: GET /api/admin/backup returns 200 attachment JSON bundle with articles & site',
       fn: async () => {
         await withIsolatedServer(ctx, {}, async (srv) => {
-          const res = await fetch(`${srv.baseUrl}/api/admin/backup`);
+          const res = await fetch(`${srv.baseUrl}/api/admin/backup`, { headers: { Cookie: `eds_session=${srv.adminSession}` } });
           assert.equal(res.status, 200);
           assert.match(res.headers.get('content-disposition') || '', /attachment/i);
           const bundle = await res.json();

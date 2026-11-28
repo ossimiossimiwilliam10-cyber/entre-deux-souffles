@@ -253,7 +253,7 @@ export async function runTier4(ctx) {
         await withIsolatedServer(ctx, {}, async (srv) => {
           const initialArticles = (await apiJson(srv.baseUrl, '/api/admin/articles')).json.articles;
           assert.ok(initialArticles.length >= 6);
-          const dlRes = await fetch(`${srv.baseUrl}/api/admin/backup`);
+          const dlRes = await fetch(`${srv.baseUrl}/api/admin/backup`, { headers: { Cookie: `eds_session=${srv.adminSession}` } });
           assert.equal(dlRes.status, 200);
           await apiJson(srv.baseUrl, `/api/admin/articles/${initialArticles[0].id}`, {
             method: 'PUT',

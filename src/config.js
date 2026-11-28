@@ -86,6 +86,14 @@ export function loadConfig(overrides = {}, env = process.env) {
     path.join(projectRoot, 'export')
   );
 
+  // Dossier propre à cet ordinateur, jamais envoyé en ligne : il garde l'empreinte du mot de
+  // passe de l'Espace d'écriture et la clé d'hôte du lien de partage.
+  const localDir = resolveOptionalPath(
+    sourceOverrides.localDir ?? sourceOverrides.BLOG_LOCAL_DIR ?? sourceEnv.BLOG_LOCAL_DIR,
+    path.join(projectRoot, '.local')
+  );
+  const accessFile = path.join(localDir, 'acces.json');
+
   const uploadsDir = path.join(dataDir, 'uploads');
   const backupsDir = path.join(dataDir, 'backups');
   const articlesFile = path.join(dataDir, 'articles.json');
@@ -105,6 +113,8 @@ export function loadConfig(overrides = {}, env = process.env) {
     backupsDir,
     articlesFile,
     siteFile,
+    localDir,
+    accessFile,
     exportDir,
     maxUploadBytes,
     maxJsonBodyBytes,

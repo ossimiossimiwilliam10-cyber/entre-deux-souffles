@@ -6,3 +6,4 @@ __pycache__/
 *.class
 .DS_Store
 Thumbs.db
+.local/

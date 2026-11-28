@@ -9,6 +9,17 @@
  *   suppression sécurisée) ainsi que des sauvegardes et de l'export statique en un clic.
  */
 (function initAdminWorkspace() {
+  // Toutes les demandes de cette page passent par ici : si la session est terminée, la page de
+  // connexion remplace l'Espace d'écriture au lieu d'afficher une erreur incompréhensible.
+  const nativeFetch = window.fetch.bind(window);
+  async function fetch(input, init) {
+    const res = await nativeFetch(input, { credentials: 'same-origin', ...(init || {}) });
+    if (res.status === 401) {
+      window.location.assign('/admin');
+    }
+    return res;
+  }
+
   let siteState = null;
   let articlesState = [];
   let currentArticleId = '';
@@ -855,6 +866,33 @@
       siteState = data.site;
       populateSettingsFields(siteState);
       showToast('Les paramètres du blog ont bien été enregistrés.');
+    });
+  }
+
+  // Changement du mot de passe de l'Espace d'écriture
+  const passwordForm = document.getElementById('admin-password-form');
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const currentEl = document.getElementById('password-current');
+      const nextEl = document.getElementById('password-new');
+      const confirmEl = document.getElementById('password-confirm');
+      const res = await fetch('/api/admin/mot-de-passe', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          actuel: currentEl ? currentEl.value : '',
+          nouveau: nextEl ? nextEl.value : '',
+          confirmation: confirmEl ? confirmEl.value : '',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Le mot de passe n'a pas pu être changé.", true);
+        return;
+      }
+      passwordForm.reset();
+      showToast('Le nouveau mot de passe est enregistré.');
     });
   }
 

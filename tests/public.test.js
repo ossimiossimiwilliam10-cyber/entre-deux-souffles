@@ -53,6 +53,7 @@ describe('Public SSR routes & static assets (M2)', () => {
       port: 0,
       dataDir,
       exportDir,
+      localDir: path.join(rootTmp, 'local'),
     });
 
     try {
@@ -187,6 +188,7 @@ describe('Public SSR routes & static assets (M2)', () => {
       port: 0,
       dataDir,
       exportDir,
+      localDir: path.join(rootTmp, 'local'),
     });
 
     try {
@@ -241,6 +243,7 @@ describe('Public SSR routes & static assets (M2)', () => {
       port: 0,
       dataDir,
       exportDir,
+      localDir: path.join(rootTmp, 'local'),
     });
 
     try {

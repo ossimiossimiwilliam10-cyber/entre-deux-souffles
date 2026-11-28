@@ -616,6 +616,7 @@ describe('server.js', () => {
       port: 0,
       dataDir,
       exportDir,
+      localDir: path.join(rootTmp, 'local'),
     });
 
     try {

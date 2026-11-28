@@ -10,8 +10,10 @@
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createAuth } from './src/auth.js';
 import { loadConfig } from './src/config.js';
 import { handleRequest } from './src/routes.js';
+import { escapeHtml } from './src/sanitize.js';
 import { initStore } from './src/store.js';
 
 function isDirectExecution() {
@@ -52,13 +54,18 @@ function sendErrorResponse(req, res, statusCode, isApi, message) {
 <body style="font-family: Georgia, serif; background: #F9F5EE; color: #26211E; padding: 2rem;">
   <main style="max-width: 36rem; margin: 2rem auto;">
     <h1>Un imprévu est survenu</h1>
-    <p>${message}</p>
+    <p>${escapeHtml(message)}</p>
     <p><a href="/">Revenir à l'accueil</a></p>
   </main>
 </body>
 </html>
 `;
-  res.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.writeHead(statusCode, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+  });
   if (req.method !== 'HEAD') {
     res.end(html);
   } else {
@@ -69,6 +76,7 @@ function sendErrorResponse(req, res, statusCode, isApi, message) {
 export async function createServer(options = {}) {
   const config = loadConfig(options);
   await initStore(config);
+  const auth = createAuth({ accessFile: config.accessFile });
 
   const server = http.createServer(async (req, res) => {
     let url;
@@ -96,7 +104,7 @@ export async function createServer(options = {}) {
         return;
       }
 
-      await handleRequest(req, res, { config, url });
+      await handleRequest(req, res, { config, url, auth });
     } catch (err) {
       console.error('Erreur lors du traitement de la requête:', err);
       sendErrorResponse(
@@ -110,6 +118,7 @@ export async function createServer(options = {}) {
   });
 
   server.config = config;
+  server.auth = auth;
   return server;
 }
 
