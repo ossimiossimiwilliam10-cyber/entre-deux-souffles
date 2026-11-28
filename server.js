@@ -14,7 +14,9 @@ import { createAuth } from './src/auth.js';
 import { loadConfig } from './src/config.js';
 import { handleRequest } from './src/routes.js';
 import { escapeHtml } from './src/sanitize.js';
+import * as store from './src/store.js';
 import { initStore } from './src/store.js';
+import { runInstagramDiffusion } from './src/diffusion.js';
 import { createLocalPublisher, readPublishingMode } from './src/publication-locale.js';
 import { createContentSync } from './src/synchro.js';
 
@@ -83,10 +85,24 @@ export async function createServer(options = {}) {
   // pendant les essais. La publication de secours (depuis cet ordinateur) ne s'active que si
   // .local/publication.json le demande : voir src/publication-locale.js.
   let localPublisher = null;
+  let diffusionRunning = null;
+  // Annonces Instagram : un passage à la fois, jamais pendant les essais (contentSync absent).
+  const runDiffusion = async () => {
+    if (!options.contentSync || diffusionRunning) {
+      return diffusionRunning;
+    }
+    diffusionRunning = runInstagramDiffusion({ store, localDir: config.localDir })
+      .catch((err) => console.error('Diffusion des annonces :', err && err.message))
+      .finally(() => {
+        diffusionRunning = null;
+      });
+    return diffusionRunning;
+  };
   const publishLocallyIfChosen = async () => {
     if (localPublisher && (await readPublishingMode(config.localDir)) === 'ordinateur') {
       await localPublisher.publishIfChanged();
     }
+    await runDiffusion();
   };
   const contentSync = options.contentSync
     ? createContentSync({

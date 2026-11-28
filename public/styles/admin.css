@@ -560,3 +560,86 @@
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
 }
+
+/* Annonce sur les réseaux (28/11/2026) : diapositives, images, partages assistés. */
+.admin-annonce {
+  margin-top: 1.5rem;
+}
+
+.admin-annonce h4 {
+  margin: 1.25rem 0 0.35rem;
+}
+
+.admin-annonce__slides {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-annonce__slide {
+  border: 1px solid var(--border-warm, #E3D9C8);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card, #FCF9F3);
+}
+
+.admin-annonce__slide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.admin-annonce__images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.admin-annonce__image {
+  margin: 0;
+}
+
+.admin-annonce__image img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-warm, #E3D9C8);
+}
+
+.admin-annonce__image figcaption {
+  font-size: 0.82rem;
+  color: var(--ink-secondary, #594E47);
+}
+
+.admin-annonce__kit {
+  border-top: 1px solid var(--border-warm, #E3D9C8);
+  padding-top: 0.75rem;
+  margin-top: 1rem;
+}
+
+.admin-annonce__downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.admin-annonce__group {
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed var(--border-warm, #E3D9C8);
+}
+
+.admin-groups-list {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-group-row {
+  border: 1px solid var(--border-warm, #E3D9C8);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+}

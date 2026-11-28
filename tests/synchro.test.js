@@ -152,3 +152,33 @@ describe('synchro.js : envoi vers la branche « contenu »', () => {
     assert.ok(sync.status().message);
   });
 });
+
+describe('synchro.js : la vie privée de l’autrice', () => {
+  it('n’envoie ni ses groupes, ni ses messages, ni ses partages : seulement les images', () => {
+    const site = {
+      blogTitle: 'Essai',
+      reseaux: {
+        instagram: { adresse: 'https://www.instagram.com/mon.carnet/' },
+        groupes: [{ id: 'g1', nom: 'Endo entraide', adresse: 'https://www.facebook.com/groups/endo/' }],
+      },
+    };
+    const articles = [article('publie', 'published', {
+      annonce: {
+        textes: { instagram: 'Légende', groupe: 'Bonjour à toutes' },
+        partages: [{ cible: 'g1', date: '2026-12-01T10:00:00.000Z' }],
+        envois: { instagram: { etat: 'publie' } },
+        visuels: [{ role: 'apercu', url: '/uploads/annonces/publie/apercu.jpg' }],
+      },
+    })];
+    const selected = selectPublicContent({ site, articles });
+    const text = JSON.stringify(selected.site) + JSON.stringify(selected.articles);
+    assert.equal(text.includes('Endo entraide'), false);
+    assert.equal(text.includes('groups/endo'), false);
+    assert.equal(text.includes('Bonjour à toutes'), false);
+    assert.equal(text.includes('"g1"'), false);
+    assert.ok(text.includes('mon.carnet'), 'le compte public reste (pied de page)');
+    assert.deepEqual(selected.articles[0].annonce, { visuels: [{ role: 'apercu', url: '/uploads/annonces/publie/apercu.jpg' }] });
+    assert.ok(selected.uploads.has('annonces/publie/apercu.jpg'));
+    assert.ok(site.reseaux.groupes, 'les réglages de l’ordinateur ne sont pas modifiés');
+  });
+});

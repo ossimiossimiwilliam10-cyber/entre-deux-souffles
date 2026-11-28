@@ -7,7 +7,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/unit.test.js tests/public.test.js tests/auth.test.js tests/seo.test.js tests/planning.test.js tests/synchro.test.js tests/publication.test.js tests/publication-locale.test.js tests/r4-compliance.test.js",
+    "test": "node --test tests/unit.test.js tests/public.test.js tests/auth.test.js tests/seo.test.js tests/planning.test.js tests/synchro.test.js tests/publication.test.js tests/publication-locale.test.js tests/annonces.test.js tests/r4-compliance.test.js",
     "test:e2e": "node tests/e2e/run_e2e.mjs",
     "construire": "node outils/publication/construire.mjs"
   },

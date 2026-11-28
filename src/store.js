@@ -13,7 +13,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { loadConfig } from './config.js';
 import { computeReadingTime, safeResolvePath, sanitizeUrl, slugify } from './sanitize.js';
+import { applyAnnouncementPatch } from './annonces.js';
 import { normalizeSocialSettings } from './comptes.js';
+import { isSeededSampleArticle } from './samples.js';
 import { normalizeRhythm } from './planning.js';
 import { normalizePublicUrl } from './seo.js';
 
@@ -631,6 +633,8 @@ function normalizeArticlePayload(payload, site, existingArticles, existingArticl
     updatedAt: now,
     publishedAt,
     publishAt,
+    // L'annonce sur les réseaux se gère à part (updateAnnouncement) : l'atelier ne l'écrase pas.
+    ...(existingArticle && existingArticle.annonce ? { annonce: existingArticle.annonce } : {}),
   };
 }
 
@@ -898,6 +902,41 @@ export async function setArticleStatus(id, status, publishAtInput = undefined) {
     nextArticles[index] = updated;
     await atomicWriteJson(paths.articlesFile, { version: 1, articles: nextArticles });
     return structuredClone(updated);
+  });
+}
+
+/**
+ * Modifie l'annonce d'un article (textes, diapositives, images, validation) ou y note un envoi
+ * (« envoi » : { reseau, resultat }) ou un partage fait à la main (« partage » : { cible }).
+ * Ne touche jamais au texte de l'article ni à sa date de mise à jour.
+ */
+export async function updateAnnouncement(id, patch = {}) {
+  const paths = await ensureStoreReady();
+  if (typeof id !== 'string' || !id.trim()) {
+    throw new StoreError(404, 'Cet article est introuvable ou a peut-être été supprimé.');
+  }
+  return withWriteLock(paths.dataDir, async () => {
+    const doc = await readArticlesUnlocked(paths);
+    const index = doc.articles.findIndex((a) => a.id === id);
+    if (index === -1) {
+      throw new StoreError(404, 'Cet article est introuvable ou a peut-être été supprimé.');
+    }
+    const article = doc.articles[index];
+    if (isSeededSampleArticle(article) && (patch.active || patch.envoi || patch.partage)) {
+      throw new StoreError(400, "Les textes d'exemple ne s'annoncent pas sur les réseaux.");
+    }
+    const now = new Date();
+    const annonce = applyAnnouncementPatch(article, patch, now);
+    if (patch.envoi && typeof patch.envoi === 'object' && typeof patch.envoi.reseau === 'string') {
+      annonce.envois[patch.envoi.reseau] = { ...patch.envoi.resultat, date: now.toISOString() };
+    }
+    if (patch.partage && typeof patch.partage === 'object' && typeof patch.partage.cible === 'string') {
+      annonce.partages = [...annonce.partages, { cible: patch.partage.cible.slice(0, 80), date: now.toISOString() }];
+    }
+    const nextArticles = [...doc.articles];
+    nextArticles[index] = { ...article, annonce };
+    await atomicWriteJson(paths.articlesFile, { version: 1, articles: nextArticles });
+    return structuredClone(nextArticles[index]);
   });
 }
 

@@ -19,6 +19,7 @@ import {
 import { exportStaticSite } from './exporter.js';
 import { formatSlot, nextFreeSlot } from './planning.js';
 import { readPublishingMode } from './publication-locale.js';
+import { handleAnnouncementApi } from './routes-annonces.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import { buildRssFeed } from './seo.js';
 import * as store from './store.js';
@@ -323,6 +324,20 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
         });
         return;
       }
+    }
+
+    // Annonces sur les réseaux et clés de cet ordinateur (src/routes-annonces.js).
+    if (await handleAnnouncementApi({
+      req,
+      res,
+      pathname,
+      method,
+      url,
+      config,
+      helpers: { sendJson, readJsonBody, readRawBuffer },
+      contentSync,
+    })) {
+      return;
     }
 
     if (pathname === '/api/admin/mot-de-passe' && method === 'PUT') {

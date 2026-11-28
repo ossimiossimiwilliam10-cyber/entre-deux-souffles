@@ -3,8 +3,10 @@
  * garde l'adresse complète de la page publique. Elles s'affichent dans le pied de page
  * (« Suivre le carnet ») et désignent où partent les annonces.
  *
- * Aucun secret ici : les jetons de connexion aux réseaux ne vivent que dans les secrets du dépôt.
+ * Aucun secret ici : les jetons de connexion aux réseaux vivent hors du dépôt (dossier .local/ de
+ * l'ordinateur, ou secrets du dépôt pour la publication en ligne).
  */
+import { normalizeGroups } from './annonces.js';
 export const NETWORKS = Object.freeze([
   { key: 'facebook', label: 'Facebook' },
   { key: 'instagram', label: 'Instagram' },
@@ -85,6 +87,10 @@ export function normalizeSocialSettings(raw, current = {}, makeError = (message)
     out[key] = { adresse, actif: Boolean(adresse) && actif };
   }
   out.relecture = source.relecture !== undefined ? Boolean(source.relecture) : base.relecture !== false;
+  // Groupes Facebook choisis par l'autrice : partage assisté (voir annonces.js).
+  out.groupes = source.groupes !== undefined
+    ? normalizeGroups(source.groupes, makeError)
+    : (Array.isArray(base.groupes) ? base.groupes : []);
   return out;
 }
 

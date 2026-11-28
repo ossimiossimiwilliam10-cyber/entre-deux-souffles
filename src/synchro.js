@@ -71,11 +71,26 @@ function uploadNameOf(url) {
   return rel;
 }
 
-/** Ce qui part en ligne : jamais un brouillon, et seulement les images utilisées. */
+/**
+ * Ce qui part en ligne : jamais un brouillon, seulement les images utilisées, et rien des
+ * réseaux de l'autrice. Ses groupes Facebook (appartenir à des groupes de patientes est une
+ * donnée de santé), ses messages et ses partages restent sur l'ordinateur : le site public n'a
+ * besoin que des images de l'annonce (aperçu des partages de liens).
+ */
 export function selectPublicContent({ site, articles }) {
-  const kept = (Array.isArray(articles) ? articles : []).filter(
-    (article) => article && (article.status === 'published' || article.status === 'scheduled')
-  );
+  const kept = (Array.isArray(articles) ? articles : [])
+    .filter((article) => article && (article.status === 'published' || article.status === 'scheduled'))
+    .map((article) => {
+      if (!article.annonce) {
+        return article;
+      }
+      const visuels = Array.isArray(article.annonce.visuels) ? article.annonce.visuels : [];
+      return { ...article, annonce: { visuels } };
+    });
+  if (site && site.reseaux && typeof site.reseaux === 'object') {
+    const { groupes, ...publicNetworks } = site.reseaux;
+    site = { ...site, reseaux: publicNetworks };
+  }
   const uploads = new Set();
   for (const article of kept) {
     const coverName = uploadNameOf(article.cover && article.cover.imageUrl);

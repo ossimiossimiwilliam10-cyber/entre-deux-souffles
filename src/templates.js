@@ -381,7 +381,7 @@ function renderLayout({
   <link rel="stylesheet" href="/styles/main.css">
   ${extraStylesheet ? `<link rel="stylesheet" href="${escapeHtml(extraStylesheet)}">` : ''}
   <script src="/scripts/blog.js" defer></script>
-  ${extraScript ? `<script src="${escapeHtml(extraScript)}" defer></script>` : ''}
+  ${(Array.isArray(extraScript) ? extraScript : [extraScript]).filter(Boolean).map((src) => `<script src="${escapeHtml(src)}" defer></script>`).join('\n  ')}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Aller au contenu</a>
@@ -1102,6 +1102,38 @@ export function renderArticlePreview(payload = {}, site = {}) {
 </article>`;
 }
 
+/** Une ligne de la liste des groupes Facebook (vide pour le modèle d'ajout). */
+function renderGroupRow(group = {}) {
+  const liens = group.liens || 'oui';
+  const option = (value, label) => `<option value="${value}"${liens === value ? ' selected' : ''}>${label}</option>`;
+  return `<div class="admin-group-row" data-group-row data-group-id="${escapeHtml(group.id || '')}">
+            <div class="admin-grid-2">
+              <label class="admin-field">Nom du groupe
+                <input type="text" class="admin-input" data-group-field="nom" value="${escapeHtml(group.nom || '')}">
+              </label>
+              <label class="admin-field">Adresse du groupe
+                <input type="url" class="admin-input" data-group-field="adresse" value="${escapeHtml(group.adresse || '')}" placeholder="https://www.facebook.com/groups/...">
+              </label>
+            </div>
+            <div class="admin-grid-2">
+              <label class="admin-field">Liens vers le blog
+                <select class="admin-select" data-group-field="liens">
+                  ${option('oui', 'Autorisés dans le message')}
+                  ${option('commentaire', 'Seulement en commentaire')}
+                  ${option('non', 'Interdits')}
+                </select>
+              </label>
+              <label class="admin-field">Au plus un partage tous les … jours
+                <input type="number" min="1" max="365" class="admin-input" data-group-field="intervalleJours" value="${Number(group.intervalleJours) || 30}">
+              </label>
+            </div>
+            <label class="admin-field">Règles à retenir
+              <input type="text" class="admin-input" data-group-field="notes" value="${escapeHtml(group.notes || '')}" placeholder="Ex. : partages de blogs le dimanche seulement">
+            </label>
+            <button type="button" class="btn btn-danger btn-sm" data-remove-group>Retirer ce groupe</button>
+          </div>`;
+}
+
 export function renderAdminPage({ site = {}, articles = [], backups = [] } = {}) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const categories = Array.isArray(site.categories) ? site.categories : [];
@@ -1382,6 +1414,36 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
       </div>
     </form>
 
+    <section class="admin-card-block admin-annonce" id="admin-annonce" aria-labelledby="annonce-titre" hidden>
+      <h3 id="annonce-titre">Annonce sur les réseaux</h3>
+      <p class="admin-form__hint" id="annonce-aide">Le carrousel part tout seul sur Instagram une fois l'article publié et l'annonce validée. Pour TikTok et les groupes Facebook, tout est préparé ici : il ne reste qu'à coller et publier.</p>
+      <label class="admin-check-label">
+        <input id="annonce-active" type="checkbox">
+        <span>Annoncer cet article sur les réseaux</span>
+      </label>
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-secondary" id="btn-annonce-proposer">Proposer les textes automatiquement</button>
+      </div>
+      <h4>Diapositives du carrousel (une idée clé chacune)</h4>
+      <p class="admin-form__hint">La page de titre et la page « Lien dans la bio » s'ajoutent toutes seules, avant et après.</p>
+      <div id="annonce-diapositives" class="admin-annonce__slides"></div>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-annonce-ajouter-diapo">+ Diapositive</button>
+      <label class="admin-field" for="annonce-instagram">Légende Instagram</label>
+      <textarea id="annonce-instagram" rows="6" class="admin-textarea"></textarea>
+      <label class="admin-field" for="annonce-tiktok">Légende TikTok</label>
+      <textarea id="annonce-tiktok" rows="3" class="admin-textarea"></textarea>
+      <label class="admin-field" for="annonce-groupe">Message pour les groupes Facebook</label>
+      <textarea id="annonce-groupe" rows="5" class="admin-textarea"></textarea>
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-secondary" id="btn-annonce-apercu">Voir les images</button>
+        <button type="button" class="btn btn-secondary" id="btn-annonce-enregistrer">Enregistrer l'annonce</button>
+        <button type="button" class="btn btn-primary" id="btn-annonce-valider">Valider l'annonce</button>
+      </div>
+      <div id="annonce-images" class="admin-annonce__images"></div>
+      <p id="annonce-etat" class="admin-export-status" role="status" aria-live="polite"></p>
+      <div id="annonce-partages" class="admin-annonce__partages"></div>
+    </section>
+
     <div id="admin-preview-wrapper" class="admin-preview-wrapper" hidden>
       <h3>Aperçu fidèle de votre article</h3>
       <div id="admin-preview-Region"></div>
@@ -1475,10 +1537,56 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         </label>
       </fieldset>
 
+      <fieldset class="admin-fieldset">
+        <legend>Groupes Facebook où partager</legend>
+        <p class="admin-form__hint">Les groupes que vous avez rejoints et où vous voulez partager vos articles. Facebook n'accepte plus aucune publication automatique dans les groupes : à chaque article, l'atelier prépare le message, vous n'avez qu'à le coller. Notez ce que permettent les règles de chaque groupe ; l'atelier respecte l'écart choisi entre deux partages dans un même groupe.</p>
+        <div id="settings-groups-list" class="admin-groups-list">
+          ${(Array.isArray(social.groupes) ? social.groupes : []).map((group) => renderGroupRow(group)).join('\n          ')}
+        </div>
+        <template id="group-row-template">${renderGroupRow({})}</template>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-group">+ Ajouter un groupe</button>
+      </fieldset>
+
       <div class="admin-editor-actions">
         <button type="submit" class="btn btn-primary" id="btn-save-settings">Enregistrer les paramètres</button>
       </div>
     </form>
+
+    <div class="admin-card-block" id="admin-keys">
+      <h2>Rédaction automatique et compte Instagram</h2>
+      <p class="admin-form__hint">Ces clés restent sur cet ordinateur. L'Espace d'écriture peut les enregistrer ou les effacer, jamais les réafficher.</p>
+      <form id="admin-key-redaction" class="admin-form">
+        <h3>Rédaction automatique des annonces</h3>
+        <p class="admin-form__hint" id="key-redaction-status">Recherche de la clé…</p>
+        <label class="admin-field" for="key-redaction-input">Clé de rédaction</label>
+        <input id="key-redaction-input" type="password" class="admin-input" autocomplete="off" spellcheck="false">
+        <div class="admin-editor-actions">
+          <button type="submit" class="btn btn-primary">Enregistrer la clé</button>
+          <button type="button" class="btn btn-soft" id="btn-key-redaction-delete">Effacer la clé</button>
+        </div>
+      </form>
+      <form id="admin-key-instagram" class="admin-form">
+        <h3>Compte Instagram relié</h3>
+        <p class="admin-form__hint" id="key-instagram-status">Recherche du compte…</p>
+        <label class="admin-field" for="key-instagram-token">Jeton d'accès Instagram</label>
+        <input id="key-instagram-token" type="password" class="admin-input" autocomplete="off" spellcheck="false">
+        <div class="admin-grid-2">
+          <div class="admin-field">
+            <label for="key-instagram-id">Numéro du compte Instagram</label>
+            <input id="key-instagram-id" type="text" class="admin-input" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="admin-field">
+            <label for="key-instagram-pseudo">Pseudo du compte (sans @)</label>
+            <input id="key-instagram-pseudo" type="text" class="admin-input" autocomplete="off">
+          </div>
+        </div>
+        <p class="admin-form__hint">Le jeton et le numéro s'obtiennent en suivant le guide « GUIDE-RESEAUX » du dossier du blog. Tant qu'aucun compte n'est relié, les annonces se jouent en mode essai : rien ne part.</p>
+        <div class="admin-editor-actions">
+          <button type="submit" class="btn btn-primary">Relier le compte</button>
+          <button type="button" class="btn btn-soft" id="btn-key-instagram-delete">Délier le compte</button>
+        </div>
+      </form>
+    </div>
 
     <form id="admin-password-form" class="admin-form">
       <h2>Mot de passe de l'Espace d'écriture</h2>
@@ -1585,7 +1693,8 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     site,
     bodyHtml,
     extraStylesheet: '/styles/admin.css',
-    extraScript: '/scripts/admin.js',
+    // Les visuels des annonces se dessinent avant que l'Espace d'écriture ne s'en serve.
+    extraScript: ['/scripts/admin-visuels.js', '/scripts/admin.js'],
     noindex: true,
   });
 }
@@ -1698,6 +1807,7 @@ export function renderPage(pageSpec = {}) {
   let noindex = !hasRealContent;
   let ogType = 'website';
   let articleMeta = null;
+  let ogImage = pageSpec.ogImage || null;
   const jsonLd = [];
 
   switch (pageSpec.kind) {
@@ -1752,6 +1862,14 @@ export function renderPage(pageSpec = {}) {
       isArticle = true;
       ogType = 'article';
       noindex = !hasRealContent || isSeededSampleArticle(article);
+      // Image d'aperçu des partages : celle tirée de l'annonce validée (1200 × 630).
+      const apercu = article.annonce && Array.isArray(article.annonce.visuels)
+        ? article.annonce.visuels.find((visual) => visual && visual.role === 'apercu')
+        : null;
+      const base = normalizePublicUrl(site.publicUrl);
+      if (!ogImage && apercu && base) {
+        ogImage = { url: `${base}${apercu.url}`, width: apercu.largeur || 1200, height: apercu.hauteur || 630, alt: article.title || '' };
+      }
       articleMeta = {
         publishedTime: article.publishedAt || '',
         modifiedTime: article.updatedAt || '',
@@ -1772,7 +1890,7 @@ export function renderPage(pageSpec = {}) {
           author: { '@type': 'Person', name: site.authorName || 'Ann-Princesse' },
           articleSection: category ? category.label : undefined,
           keywords: tags.length > 0 ? tags.join(', ') : undefined,
-          image: pageSpec.ogImage && pageSpec.ogImage.url ? [pageSpec.ogImage.url] : undefined,
+          image: ogImage && ogImage.url ? [ogImage.url] : undefined,
         });
       }
       bodyHtml = renderSingleArticlePage({ site, articles, article, shareUrl: canonicalUrl });
@@ -1830,7 +1948,7 @@ export function renderPage(pageSpec = {}) {
     canonicalUrl,
     ogType,
     ogTitle,
-    ogImage: pageSpec.ogImage || null,
+    ogImage,
     articleMeta,
     jsonLd,
   });

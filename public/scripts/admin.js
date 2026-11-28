@@ -342,6 +342,8 @@
     if (previewWrap) previewWrap.hidden = true;
     const publishAtInput = document.getElementById('article-publish-at');
     if (publishAtInput) publishAtInput.value = '';
+    const annonceSection = document.getElementById('admin-annonce');
+    if (annonceSection) annonceSection.hidden = true;
 
     if (blocksList) {
       blocksList.innerHTML = '';
@@ -410,6 +412,8 @@
         blocksList.appendChild(createBlockCardElement(b));
       });
     }
+    // L'annonce sur les réseaux de cet article (définie plus bas, appelée après le chargement).
+    window.setTimeout(() => loadAnnouncement(), 0);
   }
 
   function collectEditorBlocks() {
@@ -594,6 +598,7 @@
     setVal('settings-tiktok', social.tiktok && social.tiktok.adresse);
     const review = document.getElementById('settings-review');
     if (review) review.checked = social.relecture !== false;
+    renderGroupRows(Array.isArray(social.groupes) ? social.groupes : []);
   }
 
   function renderBackupsList(backups) {
@@ -645,6 +650,7 @@
 
     isDirty = false;
     await refreshAllData();
+    loadAnnouncement();
     let message = 'Votre article a bien été enregistré.';
     if (targetVisibility === 'published') {
       message = 'Votre article est maintenant publié et visible sur le blog.';
@@ -970,6 +976,7 @@
           instagram: { adresse: document.getElementById('settings-instagram')?.value?.trim() || '' },
           tiktok: { adresse: document.getElementById('settings-tiktok')?.value?.trim() || '' },
           relecture: Boolean(document.getElementById('settings-review')?.checked),
+          groupes: collectGroups(),
         },
       };
 
@@ -985,6 +992,7 @@
       }
       siteState = data.site;
       populateSettingsFields(siteState);
+      renderGroupRows(siteState.reseaux && siteState.reseaux.groupes, { force: true });
       showToast('Les paramètres du blog ont bien été enregistrés.');
     });
   }
@@ -1145,6 +1153,561 @@
   window.setInterval(() => {
     if (document.visibilityState === 'visible') refreshOnlineStatus();
   }, 30000);
+
+  // ===== Copier un texte (presse-papiers, ou repli pour les navigateurs plus anciens) =====
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    }
+  }
+
+  // ===== Groupes Facebook (réglages) =====
+  function groupRowFrom(template, group = {}) {
+    const row = template.content.firstElementChild.cloneNode(true);
+    row.setAttribute('data-group-id', group.id || '');
+    const set = (field, value) => {
+      const el = row.querySelector(`[data-group-field="${field}"]`);
+      if (el && value !== undefined && value !== null) el.value = String(value);
+    };
+    set('nom', group.nom || '');
+    set('adresse', group.adresse || '');
+    set('liens', group.liens || 'oui');
+    set('intervalleJours', group.intervalleJours || 30);
+    set('notes', group.notes || '');
+    return row;
+  }
+
+  // Les lignes viennent toutes faites avec la page : on ne les réécrit qu'après un enregistrement,
+  // pour ne jamais effacer une saisie en cours.
+  function renderGroupRows(groups, { force = false } = {}) {
+    const list = document.getElementById('settings-groups-list');
+    const template = document.getElementById('group-row-template');
+    if (!list || !template || !force) return;
+    list.innerHTML = '';
+    (Array.isArray(groups) ? groups : []).forEach((group) => list.appendChild(groupRowFrom(template, group)));
+  }
+
+  function collectGroups() {
+    return Array.from(document.querySelectorAll('#settings-groups-list [data-group-row]'))
+      .map((row) => {
+        const get = (field) => (row.querySelector(`[data-group-field="${field}"]`)?.value || '').trim();
+        return {
+          id: row.getAttribute('data-group-id') || '',
+          nom: get('nom'),
+          adresse: get('adresse'),
+          liens: get('liens') || 'oui',
+          intervalleJours: Number(get('intervalleJours')) || 30,
+          notes: get('notes'),
+        };
+      })
+      .filter((group) => group.nom || group.adresse);
+  }
+
+  const addGroupBtn = document.getElementById('btn-add-group');
+  if (addGroupBtn) {
+    addGroupBtn.addEventListener('click', () => {
+      const list = document.getElementById('settings-groups-list');
+      const template = document.getElementById('group-row-template');
+      if (!list || !template) return;
+      const row = groupRowFrom(template, {});
+      list.appendChild(row);
+      row.querySelector('[data-group-field="nom"]')?.focus();
+    });
+  }
+  const groupsList = document.getElementById('settings-groups-list');
+  if (groupsList) {
+    groupsList.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-remove-group]');
+      if (btn) btn.closest('[data-group-row]')?.remove();
+    });
+  }
+
+  // ===== Clés de cet ordinateur : rédaction automatique et compte Instagram =====
+  const EUROS_PAR_DOLLAR = 0.86;
+
+  async function refreshKeysStatus() {
+    const redactionEl = document.getElementById('key-redaction-status');
+    const instagramEl = document.getElementById('key-instagram-status');
+    if (!redactionEl && !instagramEl) return;
+    try {
+      const res = await fetch('/api/admin/cles');
+      if (!res.ok) return;
+      const data = await res.json();
+      const cles = data.cles || {};
+      const usage = data.redaction || {};
+      if (redactionEl) {
+        const spent = ((usage.dollars || 0) * EUROS_PAR_DOLLAR).toFixed(2).replace('.', ',');
+        const cap = ((usage.plafondDollars || 0) * EUROS_PAR_DOLLAR).toFixed(2).replace('.', ',');
+        redactionEl.textContent = cles.redaction && cles.redaction.presente
+          ? `Clé enregistrée sur cet ordinateur (${formatClockFr(cles.redaction.ajouteLe)}). Ce mois-ci : ${usage.appels || 0} proposition${(usage.appels || 0) > 1 ? 's' : ''}, environ ${spent} € sur ${cap} € au plus.`
+          : 'Aucune clé : les textes des annonces s’écrivent à la main.';
+      }
+      if (instagramEl) {
+        instagramEl.textContent = cles.instagram && cles.instagram.presente
+          ? `Compte relié${cles.instagram.compte ? ` : @${cles.instagram.compte}` : ''} (${formatClockFr(cles.instagram.ajouteLe)}). Le jeton se prolonge tout seul.`
+          : 'Aucun compte relié : les annonces Instagram se jouent en mode essai, rien ne part.';
+      }
+    } catch {
+      // hors ligne : l'affichage reste
+    }
+  }
+
+  async function sendKey(method, name, body) {
+    const res = await fetch(`/api/admin/cles/${name}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : '{}',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.error || 'L’enregistrement a échoué.', true);
+      return false;
+    }
+    await refreshKeysStatus();
+    return true;
+  }
+
+  const redactionForm = document.getElementById('admin-key-redaction');
+  if (redactionForm) {
+    redactionForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const input = document.getElementById('key-redaction-input');
+      if (await sendKey('PUT', 'redaction', { cle: input ? input.value.trim() : '' })) {
+        if (input) input.value = '';
+        showToast('La clé de rédaction est enregistrée sur cet ordinateur.');
+      }
+    });
+  }
+  document.getElementById('btn-key-redaction-delete')?.addEventListener('click', async () => {
+    if (await sendKey('DELETE', 'redaction')) showToast('La clé de rédaction est effacée.');
+  });
+
+  const instagramForm = document.getElementById('admin-key-instagram');
+  if (instagramForm) {
+    instagramForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const token = document.getElementById('key-instagram-token');
+      const ok = await sendKey('PUT', 'instagram', {
+        jeton: token ? token.value.trim() : '',
+        compteId: document.getElementById('key-instagram-id')?.value?.trim() || '',
+        pseudo: document.getElementById('key-instagram-pseudo')?.value?.trim() || '',
+      });
+      if (ok) {
+        if (token) token.value = '';
+        showToast('Le compte Instagram est relié.');
+      }
+    });
+  }
+  document.getElementById('btn-key-instagram-delete')?.addEventListener('click', async () => {
+    if (await sendKey('DELETE', 'instagram')) showToast('Le compte Instagram est délié.');
+  });
+
+  refreshKeysStatus();
+
+  // ===== Annonce de l'article sur les réseaux =====
+  let annonceArticle = null;
+  let annonceInfo = null;
+
+  function slideCard(slide = {}) {
+    const card = document.createElement('div');
+    card.className = 'admin-annonce__slide';
+    card.setAttribute('data-slide', '');
+    card.innerHTML = `<div class="admin-annonce__slide-head">
+        <strong data-slide-label></strong>
+        <button type="button" class="btn btn-soft btn-sm" data-remove-slide>Retirer</button>
+      </div>
+      <label class="admin-field">Titre court
+        <input type="text" class="admin-input" data-slide-field="titre" maxlength="90">
+      </label>
+      <label class="admin-field">Texte
+        <textarea rows="3" class="admin-textarea" data-slide-field="texte" maxlength="420"></textarea>
+      </label>`;
+    card.querySelector('[data-slide-field="titre"]').value = slide.titre || '';
+    card.querySelector('[data-slide-field="texte"]').value = slide.texte || '';
+    return card;
+  }
+
+  function renumberSlides() {
+    document.querySelectorAll('#annonce-diapositives [data-slide]').forEach((card, index) => {
+      const label = card.querySelector('[data-slide-label]');
+      if (label) label.textContent = `Diapositive ${index + 2}`;
+    });
+  }
+
+  function collectAnnouncement() {
+    const slides = Array.from(document.querySelectorAll('#annonce-diapositives [data-slide]'))
+      .map((card) => ({
+        titre: (card.querySelector('[data-slide-field="titre"]')?.value || '').trim(),
+        texte: (card.querySelector('[data-slide-field="texte"]')?.value || '').trim(),
+      }))
+      .filter((slide) => slide.titre || slide.texte);
+    return {
+      active: Boolean(document.getElementById('annonce-active')?.checked),
+      diapositives: slides,
+      textes: {
+        instagram: (document.getElementById('annonce-instagram')?.value || '').trim(),
+        tiktok: (document.getElementById('annonce-tiktok')?.value || '').trim(),
+        groupe: (document.getElementById('annonce-groupe')?.value || '').trim(),
+      },
+    };
+  }
+
+  function fillAnnouncement(annonce) {
+    const list = document.getElementById('annonce-diapositives');
+    if (list) {
+      list.innerHTML = '';
+      (annonce.diapositives || []).forEach((slide) => list.appendChild(slideCard(slide)));
+      renumberSlides();
+    }
+    const active = document.getElementById('annonce-active');
+    if (active) active.checked = annonce.active !== false;
+    const textes = annonce.textes || {};
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.value = value || '';
+    };
+    setText('annonce-instagram', textes.instagram);
+    setText('annonce-tiktok', textes.tiktok);
+    setText('annonce-groupe', textes.groupe);
+  }
+
+  function slideVisuals(annonce) {
+    return ((annonce && annonce.visuels) || []).filter((visual) => visual.role === 'diapositive');
+  }
+
+  function versioned(url, annonce) {
+    const stamp = annonce && annonce.valideeLe ? Date.parse(annonce.valideeLe) : 0;
+    return stamp ? `${url}?v=${stamp}` : url;
+  }
+
+  function showImages(items) {
+    const box = document.getElementById('annonce-images');
+    if (!box) return;
+    box.innerHTML = items
+      .map((item) => `<figure class="admin-annonce__image"><img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.alt)}" loading="lazy"><figcaption>${escapeHtml(item.alt)}</figcaption></figure>`)
+      .join('');
+  }
+
+  function describeAnnouncementState(info) {
+    const annonce = info.annonce || {};
+    if (info.exemple) {
+      return "Texte d'exemple : il ne sera jamais annoncé sur les réseaux.";
+    }
+    if (annonce.active === false) {
+      return 'Cet article ne sera pas annoncé sur les réseaux.';
+    }
+    if (!annonce.valideeLe) {
+      return annonce.proposeeLe || (annonce.diapositives || []).length
+        ? 'Pas encore validée : relisez les textes, regardez les images, puis cliquez sur « Valider l’annonce ».'
+        : 'Pas encore d’annonce : proposez les textes automatiquement, ou écrivez-les vous-même.';
+    }
+    const parts = [`Validée ${formatClockFr(annonce.valideeLe)}.`];
+    const instagram = annonce.envois && annonce.envois.instagram;
+    if (instagram && instagram.etat === 'publie') {
+      parts.push(`Publiée sur Instagram ${formatClockFr(instagram.date)}.`);
+    } else if (instagram && instagram.etat === 'essai') {
+      parts.push(instagram.message || 'Mode essai : rien n’est parti sur Instagram.');
+    } else if (instagram && instagram.etat === 'erreur') {
+      parts.push(`Instagram : ${instagram.message || 'échec'} Nouvel essai au prochain passage.`);
+    } else if (info.publie) {
+      parts.push(info.instagramRelie
+        ? 'Elle partira sur Instagram au prochain passage (une annonce par jour au plus).'
+        : 'Aucun compte Instagram relié : elle se jouera en mode essai.');
+    } else {
+      parts.push('Elle partira sur Instagram une fois l’article publié.');
+    }
+    return parts.join(' ');
+  }
+
+  function groupMessage(info, group) {
+    const text = ((info.annonce && info.annonce.textes && info.annonce.textes.groupe) || '').trim();
+    return group.liens === 'oui' && info.adresseArticle ? `${text}\n\n${info.adresseArticle}` : text;
+  }
+
+  function renderShares(info) {
+    const box = document.getElementById('annonce-partages');
+    if (!box) return;
+    const annonce = info.annonce || {};
+    if (info.exemple || annonce.active === false || !annonce.valideeLe) {
+      box.innerHTML = '';
+      return;
+    }
+    const shares = annonce.partages || [];
+    const sharedOn = (cible) => {
+      const found = shares.filter((share) => share.cible === cible).pop();
+      return found ? formatClockFr(found.date) : '';
+    };
+    const slug = (annonceArticle && annonceArticle.slug) || 'annonce';
+    const downloads = slideVisuals(annonce)
+      .map((visual, index) => `<a class="btn btn-soft btn-sm" href="${escapeHtml(versioned(visual.url, annonce))}" download="${escapeHtml(`${slug}-${index + 1}.jpg`)}">Image ${index + 1}</a>`)
+      .join(' ');
+    const tiktokDone = sharedOn('tiktok');
+    const tiktokHtml = `<div class="admin-annonce__kit">
+      <h4>TikTok</h4>
+      <p class="admin-form__hint">Pour l'instant, TikTok se publie à la main : enregistrez les images, créez une publication photo dans l'application et collez la légende.</p>
+      <div class="admin-annonce__downloads">${downloads}</div>
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-text="tiktok">Copier la légende</button>
+        <a class="btn btn-secondary btn-sm" href="https://www.tiktok.com/upload" target="_blank" rel="noopener noreferrer">Ouvrir TikTok</a>
+        <button type="button" class="btn btn-primary btn-sm" data-shared="tiktok"${tiktokDone ? ' disabled' : ''}>${tiktokDone ? `Publié ${escapeHtml(tiktokDone)}` : 'C’est publié'}</button>
+      </div>
+    </div>`;
+
+    const groups = Array.isArray(info.groupes) ? info.groupes : [];
+    let groupsHtml = '';
+    if (groups.length === 0) {
+      groupsHtml = '<p class="admin-form__hint">Aucun groupe Facebook choisi : ajoutez-en dans « Mon blog &amp; Paramètres ».</p>';
+    } else if (!info.publie) {
+      groupsHtml = '<p class="admin-form__hint">Le partage dans les groupes sera possible une fois l’article publié (le lien doit fonctionner).</p>';
+    } else {
+      groupsHtml = groups.map((entry) => {
+        const group = entry.groupe;
+        let state = 'Prêt à partager.';
+        if (entry.dejaPartage) {
+          state = `Déjà partagé ici ${sharedOn(group.id)}.`;
+        } else if (!entry.possible && entry.prochainPartage) {
+          state = `Prochain partage possible dans ce groupe ${formatClockFr(entry.prochainPartage)}.`;
+        }
+        let linkNote = '';
+        if (group.liens === 'commentaire') {
+          linkNote = `<button type="button" class="btn btn-soft btn-sm" data-copy-link>Copier le lien (à mettre en commentaire)</button>`;
+        } else if (group.liens === 'non') {
+          linkNote = '<span class="admin-form__hint">Ce groupe n’accepte pas les liens : le message part sans.</span>';
+        }
+        return `<div class="admin-annonce__group">
+          <div><strong>${escapeHtml(group.nom)}</strong>${group.notes ? ` <span class="admin-form__hint">— ${escapeHtml(group.notes)}</span>` : ''}</div>
+          <p class="admin-form__hint">${escapeHtml(state)}</p>
+          <div class="admin-editor-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-copy-group="${escapeHtml(group.id)}"${entry.possible ? '' : ' disabled'}>Copier le message</button>
+            ${linkNote}
+            <a class="btn btn-secondary btn-sm" href="${escapeHtml(group.adresse)}" target="_blank" rel="noopener noreferrer">Ouvrir le groupe</a>
+            <button type="button" class="btn btn-primary btn-sm" data-shared="${escapeHtml(group.id)}"${entry.possible ? '' : ' disabled'}>C’est publié</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    box.innerHTML = `${tiktokHtml}<div class="admin-annonce__kit"><h4>Groupes Facebook</h4>${groupsHtml}</div>`;
+  }
+
+  function setAnnouncementEnabled(enabled) {
+    document.querySelectorAll('#admin-annonce input, #admin-annonce textarea, #admin-annonce button').forEach((el) => {
+      el.disabled = !enabled;
+    });
+  }
+
+  function applyAnnouncementInfo(info) {
+    annonceInfo = info;
+    const etat = document.getElementById('annonce-etat');
+    if (etat) etat.textContent = describeAnnouncementState(info);
+    setAnnouncementEnabled(!info.exemple);
+    renderShares(info);
+    const annonce = info.annonce || {};
+    showImages(slideVisuals(annonce).map((visual, index) => ({ src: versioned(visual.url, annonce), alt: `Image ${index + 1}` })));
+  }
+
+  async function loadAnnouncement() {
+    const section = document.getElementById('admin-annonce');
+    if (!section) return;
+    if (!currentArticleId) {
+      section.hidden = true;
+      return;
+    }
+    const id = encodeURIComponent(currentArticleId);
+    const [artRes, annRes] = await Promise.all([
+      fetch(`/api/admin/articles/${id}`),
+      fetch(`/api/admin/articles/${id}/annonce`),
+    ]);
+    if (!artRes.ok || !annRes.ok) {
+      section.hidden = true;
+      return;
+    }
+    annonceArticle = (await artRes.json()).article;
+    const info = await annRes.json();
+    section.hidden = false;
+    fillAnnouncement(info.annonce || { active: !info.exemple });
+    applyAnnouncementInfo(info);
+  }
+
+  async function saveAnnouncement(extra = {}) {
+    const res = await fetch(`/api/admin/articles/${encodeURIComponent(currentArticleId)}/annonce`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...collectAnnouncement(), ...extra }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.error || "L'annonce n'a pas pu être enregistrée.", true);
+      return null;
+    }
+    applyAnnouncementInfo(data);
+    return data;
+  }
+
+  async function renderVisuals() {
+    if (!window.EdsVisuels || !annonceArticle) {
+      showToast('Les images ne peuvent pas être dessinées dans ce navigateur.', true);
+      return null;
+    }
+    const { diapositives } = collectAnnouncement();
+    if (diapositives.length === 0) {
+      showToast('Ajoutez au moins une diapositive (une idée clé de l’article).', true);
+      return null;
+    }
+    return window.EdsVisuels.renderAll({ article: annonceArticle, site: siteState || {}, diapositives });
+  }
+
+  document.getElementById('btn-annonce-ajouter-diapo')?.addEventListener('click', () => {
+    const list = document.getElementById('annonce-diapositives');
+    if (!list) return;
+    if (list.querySelectorAll('[data-slide]').length >= 8) {
+      showToast('Huit diapositives au plus.', true);
+      return;
+    }
+    const card = slideCard({});
+    list.appendChild(card);
+    renumberSlides();
+    card.querySelector('[data-slide-field="titre"]')?.focus();
+  });
+
+  document.getElementById('annonce-diapositives')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-remove-slide]');
+    if (!btn) return;
+    btn.closest('[data-slide]')?.remove();
+    renumberSlides();
+  });
+
+  document.getElementById('btn-annonce-proposer')?.addEventListener('click', async (event) => {
+    const current = collectAnnouncement();
+    const hasText = current.diapositives.length > 0 || Object.values(current.textes).some(Boolean);
+    if (hasText && !window.confirm('Remplacer les textes actuels de l’annonce par une nouvelle proposition ?')) {
+      return;
+    }
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    const etat = document.getElementById('annonce-etat');
+    if (etat) etat.textContent = 'Proposition en cours (une à deux minutes)…';
+    try {
+      const res = await fetch(`/api/admin/articles/${encodeURIComponent(currentArticleId)}/annonce/proposer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'La proposition automatique a échoué.', true);
+        if (annonceInfo && etat) etat.textContent = describeAnnouncementState(annonceInfo);
+        return;
+      }
+      fillAnnouncement(data.annonce || {});
+      applyAnnouncementInfo(data);
+      const euros = ((data.coutDollars || 0) * EUROS_PAR_DOLLAR).toFixed(2).replace('.', ',');
+      showToast(`Textes proposés (environ ${euros} €). Relisez-les : ils ne partiront qu’une fois l’annonce validée.`);
+      refreshKeysStatus();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btn-annonce-enregistrer')?.addEventListener('click', async () => {
+    if (await saveAnnouncement()) showToast('Annonce enregistrée. Elle partira une fois validée.');
+  });
+
+  document.getElementById('btn-annonce-apercu')?.addEventListener('click', async () => {
+    const images = await renderVisuals();
+    if (images) {
+      showImages(images.map((image, index) => ({
+        src: image.apercuUrl,
+        alt: image.role === 'apercu' ? 'Aperçu des partages de lien' : `Image ${index + 1}`,
+      })));
+    }
+  });
+
+  document.getElementById('btn-annonce-valider')?.addEventListener('click', async (event) => {
+    const current = collectAnnouncement();
+    if (!current.textes.instagram) {
+      showToast('Écrivez la légende Instagram avant de valider.', true);
+      return;
+    }
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    try {
+      const images = await renderVisuals();
+      if (!images) return;
+      const visuels = [];
+      for (const image of images) {
+        const res = await fetch(`/api/admin/articles/${encodeURIComponent(currentArticleId)}/annonce/visuel?nom=${encodeURIComponent(image.nom)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: image.blob,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.error || "Une image de l'annonce n'a pas pu être enregistrée.", true);
+          return;
+        }
+        visuels.push({ role: image.role, url: data.url, largeur: image.largeur, hauteur: image.hauteur });
+      }
+      if (await saveAnnouncement({ visuels, valider: true })) {
+        showToast('Annonce validée.');
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('annonce-partages')?.addEventListener('click', async (event) => {
+    if (!annonceInfo) return;
+    const textes = (annonceInfo.annonce && annonceInfo.annonce.textes) || {};
+    const copyBtn = event.target.closest('[data-copy-text]');
+    if (copyBtn) {
+      showToast((await copyText(textes[copyBtn.getAttribute('data-copy-text')] || '')) ? 'Légende copiée.' : 'Copie impossible : sélectionnez le texte à la main.', false);
+      return;
+    }
+    if (event.target.closest('[data-copy-link]')) {
+      showToast((await copyText(annonceInfo.adresseArticle || '')) ? 'Lien copié.' : 'Copie impossible.', false);
+      return;
+    }
+    const groupBtn = event.target.closest('[data-copy-group]');
+    if (groupBtn) {
+      const entry = (annonceInfo.groupes || []).find((item) => item.groupe.id === groupBtn.getAttribute('data-copy-group'));
+      if (entry) {
+        showToast((await copyText(groupMessage(annonceInfo, entry.groupe))) ? 'Message copié : collez-le dans le groupe.' : 'Copie impossible.', false);
+      }
+      return;
+    }
+    const sharedBtn = event.target.closest('[data-shared]');
+    if (sharedBtn) {
+      const res = await fetch(`/api/admin/articles/${encodeURIComponent(currentArticleId)}/annonce/partage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cible: sharedBtn.getAttribute('data-shared') }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Le partage n’a pas pu être noté.', true);
+        return;
+      }
+      applyAnnouncementInfo(data);
+      showToast('Partage noté.');
+    }
+  });
 
   refreshAllData();
 })();

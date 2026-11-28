@@ -61,7 +61,17 @@ function stripAccents(str) {
   return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-const DEFAULT_IGNORED_DIRS = new Set(['node_modules', '.git', 'backups', 'export']);
+// Dossiers propres à l'ordinateur, hors du dépôt : vraies données, contenu envoyé, clés, site
+// construit. Ce ne sont pas des fichiers du projet (et les textes de l'autrice y sont libres).
+const LOCAL_DIRS = ['.donnees', '.contenu', '.local', '.site-en-ligne'];
+const DEFAULT_IGNORED_DIRS = new Set(['node_modules', '.git', 'backups', 'export', ...LOCAL_DIRS]);
+
+/**
+ * Exception unique à la règle R4, accordée par William le 28/11/2026 : le fichier qui appelle le
+ * service de rédaction automatique doit écrire son adresse et le nom du modèle. Chemin relatif
+ * à la racine du projet. « strict: true » la retire (pour vérifier qu'elle reste seule).
+ */
+export const R4_ALLOWED_FILES = Object.freeze(['src/redaction.js']);
 const BINARY_EXTENSIONS = new Set([
   '.png',
   '.jpg',
@@ -112,7 +122,7 @@ export function scanTextForR4(text, sourceLabel = '<text>') {
 }
 
 export async function walkTextFiles(rootDir, options = {}) {
-  const ignoredDirs = new Set(options.ignoredDirs || DEFAULT_IGNORED_DIRS);
+  const ignoredDirs = new Set([...(options.ignoredDirs || DEFAULT_IGNORED_DIRS), ...LOCAL_DIRS]);
   if (options.includeExport) {
     ignoredDirs.delete('export');
   }
@@ -140,10 +150,13 @@ export async function walkTextFiles(rootDir, options = {}) {
 
 export async function runR4Audit(targetDir, options = {}) {
   const files = await walkTextFiles(targetDir, options);
+  // Exceptions accordées nommément (chemins relatifs, séparateur « / »).
+  const allowed = new Set(options.strict ? [] : (options.allowedFiles || R4_ALLOWED_FILES));
   const violations = [];
   for (const filePath of files) {
     const content = await fsp.readFile(filePath, 'utf8');
     const rel = path.relative(targetDir, filePath) || path.basename(filePath);
+    if (allowed.has(rel.split(path.sep).join('/'))) continue;
     const hits = scanTextForR4(content, rel);
     violations.push(...hits);
   }
