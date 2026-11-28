@@ -13,6 +13,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { loadConfig } from './config.js';
 import { computeReadingTime, safeResolvePath, sanitizeUrl, slugify } from './sanitize.js';
+import { normalizePublicUrl } from './seo.js';
+
+const CONTACT_EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
 
 export class StoreError extends Error {
   constructor(statusCode, message) {
@@ -76,6 +79,8 @@ function createDefaultSite() {
     authorRole: 'Autrice du carnet',
     authorBio: "Ce carnet rassemble des mots simples pour raconter le quotidien avec l'endométriose, expliquer la maladie et rappeler qu'aucune douleur ne mérite le silence.",
     aboutTitle: 'Pourquoi ce carnet existe',
+    publicUrl: '',
+    contactEmail: '',
     aboutBlocks: [
       {
         id: 'about-1',
@@ -668,6 +673,23 @@ export async function updateSite(payload) {
       ? normalizeBlocks(payload.aboutBlocks, { allowEmpty: true })
       : (Array.isArray(current.aboutBlocks) ? structuredClone(current.aboutBlocks) : []);
 
+    let publicUrl = current.publicUrl || '';
+    if (payload.publicUrl !== undefined) {
+      const raw = normalizeString(payload.publicUrl, 300);
+      publicUrl = raw ? normalizePublicUrl(raw) : '';
+      if (raw && !publicUrl) {
+        throw new StoreError(400, "L'adresse du blog en ligne doit commencer par https:// et ne contenir aucun espace.");
+      }
+    }
+
+    let contactEmail = current.contactEmail || '';
+    if (payload.contactEmail !== undefined) {
+      contactEmail = normalizeString(payload.contactEmail, 200);
+      if (contactEmail && !CONTACT_EMAIL_RE.test(contactEmail)) {
+        throw new StoreError(400, "L'adresse e-mail de contact n'est pas valide.");
+      }
+    }
+
     const nextSite = {
       version: 1,
       blogTitle,
@@ -676,6 +698,8 @@ export async function updateSite(payload) {
       authorRole,
       authorBio,
       aboutTitle,
+      publicUrl,
+      contactEmail,
       aboutBlocks,
       categories: Array.isArray(current.categories) && current.categories.length > 0
         ? structuredClone(current.categories)

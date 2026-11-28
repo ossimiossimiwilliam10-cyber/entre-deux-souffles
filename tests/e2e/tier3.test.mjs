@@ -554,6 +554,9 @@ export async function runTier3(ctx) {
       fn: async () => {
         await withIsolatedServer(ctx, {}, async (srv) => {
           await apiJson(srv.baseUrl, '/api/admin/export', { method: 'POST', body: {} });
+          // Comme sur GitHub Pages, le site exporté vit sous le sous-dossier de son adresse publique.
+          const siteInfo = (await apiJson(srv.baseUrl, '/api/admin/site')).json.site;
+          const basePath = siteInfo.publicUrl ? new URL(siteInfo.publicUrl).pathname.replace(/\/+$/, '') : '';
           const mimeMap = {
             '.html': 'text/html; charset=utf-8',
             '.css': 'text/css; charset=utf-8',
@@ -562,9 +565,18 @@ export async function runTier3(ctx) {
             '.png': 'image/png',
             '.jpg': 'image/jpeg',
             '.webp': 'image/webp',
+            '.xml': 'application/xml; charset=utf-8',
           };
           const staticSrv = http.createServer(async (req, res) => {
-            const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+            let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+            if (basePath) {
+              if (urlPath !== basePath && !urlPath.startsWith(`${basePath}/`)) {
+                res.writeHead(404);
+                res.end('Not Found');
+                return;
+              }
+              urlPath = urlPath.slice(basePath.length) || '/';
+            }
             let filePath = path.join(srv.exportDir, urlPath === '/' ? 'index.html' : urlPath.replace(/^\//, ''));
             if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
               filePath = path.join(filePath, 'index.html');
@@ -586,7 +598,7 @@ export async function runTier3(ctx) {
           const { context, page, probes } = await openFreshPage(ctx.browser, staticUrl);
           try {
             for (const route of PUBLIC_ROUTES) {
-              const resp = await page.goto(`${staticUrl}${route}`, { waitUntil: 'networkidle' });
+              const resp = await page.goto(`${staticUrl}${basePath}${route}`, { waitUntil: 'networkidle' });
               assert.equal(resp.status(), 200, `Static export route ${route} returned ${resp.status()}`);
               const imgs = await auditImages(page);
               assert.equal(imgs.broken.length, 0);

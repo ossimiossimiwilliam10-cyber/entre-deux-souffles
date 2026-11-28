@@ -136,7 +136,7 @@ export async function runTier4(ctx) {
     },
     {
       id: 'T4-02',
-      name: 'Workload 2: Mobile reader 390x844 seeks help (/ -> /comprendre -> idees-sombres -> 3114 -> /ressources)',
+      name: 'Workload 2: Mobile reader 390x844 seeks support (/ -> /comprendre -> epuisement moral -> /ressources associations)',
       fn: async () => {
         await withIsolatedServer(ctx, {}, async (srv) => {
           const { context, page, probes } = await openFreshPage(ctx.browser, srv.baseUrl, { width: 390, height: 844 });
@@ -151,13 +151,13 @@ export async function runTier4(ctx) {
             await page.goto(`${srv.baseUrl}/themes/idees-sombres`, { waitUntil: 'networkidle' });
             await page.locator('a[href^="/articles/"]').first().click();
             await page.waitForLoadState('networkidle');
-            assert.match(await page.locator('main').innerText(), /3114/);
+            assert.match(normFr(await page.locator('main').innerText()), /charge emotionnelle|epuisement/);
             assert.equal((await auditOverflow(page)).ok, true);
 
             await page.locator('main a[href="/ressources"], a[href="/ressources"]:visible').first().click();
             await page.waitForLoadState('networkidle');
             const resTxt = normFr(await page.locator('main').innerText()).replace(/\./g, '');
-            for (const token of ['3114', 'sos amitie', 'fil sante jeunes', '15', '112', 'endofrance', 'endomind']) {
+            for (const token of ['endofrance', 'endomind']) {
               assert.ok(resTxt.includes(token), `Missing "${token}" on mobile /ressources`);
             }
             assert.equal((await auditOverflow(page)).ok, true);

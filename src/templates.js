@@ -6,21 +6,22 @@
  * de toutes les chaînes dynamiques et le balisage explicite des contenus de démonstration.
  */
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
+import { hasRealPublishedArticle, isSeededSampleArticle } from './samples.js';
+import { absoluteUrl, jsonLdScript, normalizePublicUrl } from './seo.js';
 
-const SEEDED_SAMPLE_IDS = new Set([
-  'art-comprendre-sans-jargon',
-  'art-douleur-deborde-regles',
-  'art-manque-de-repit',
-  'art-idees-sombres-sans-tabou',
-  'art-courbatures-corps-pese',
-  'art-impact-sur-la-vie',
-  'art-vivre-avec-jours-moins-lourds',
-  'starter-entre-deux-souffles',
-]);
-
-function isSeededSampleArticle(article) {
-  return Boolean(article && SEEDED_SAMPLE_IDS.has(article.id));
-}
+/**
+ * Politique de contenu du site exporté (GitHub Pages ne permet pas d'en-têtes) : posée en balise
+ * meta. « frame-ancestors » n'y est pas reconnu ; le reste protège comme sur le blog local.
+ */
+const STATIC_CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
 
 function renderSamplePageNotice(contextLabel) {
   return `<aside class="sample-notice" aria-label="Note de maquette">
@@ -289,11 +290,49 @@ function renderLayout({
   extraStylesheet = '',
   extraScript = '',
   noindex = false,
+  canonicalUrl = '',
+  ogType = 'website',
+  ogTitle = '',
+  ogImage = null,
+  articleMeta = null,
+  jsonLd = [],
 }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const tagline = site.tagline || '';
   const authorName = site.authorName || 'Ann-Princesse';
   const categories = Array.isArray(site.categories) ? site.categories : [];
+  const hasFeed = Boolean(normalizePublicUrl(site.publicUrl));
+
+  const socialMetaHtml = [
+    `<meta property="og:site_name" content="${escapeHtml(blogTitle)}">`,
+    '<meta property="og:locale" content="fr_FR">',
+    `<meta property="og:type" content="${ogType === 'article' ? 'article' : 'website'}">`,
+    `<meta property="og:title" content="${escapeHtml(ogTitle || pageTitle)}">`,
+    description ? `<meta property="og:description" content="${escapeHtml(description)}">` : '',
+    canonicalUrl ? `<meta property="og:url" content="${escapeHtml(canonicalUrl)}">` : '',
+    ogImage && ogImage.url ? `<meta property="og:image" content="${escapeHtml(ogImage.url)}">` : '',
+    ogImage && ogImage.width ? `<meta property="og:image:width" content="${Number(ogImage.width)}">` : '',
+    ogImage && ogImage.height ? `<meta property="og:image:height" content="${Number(ogImage.height)}">` : '',
+    ogImage && ogImage.alt ? `<meta property="og:image:alt" content="${escapeHtml(ogImage.alt)}">` : '',
+    `<meta name="twitter:card" content="${ogImage && ogImage.url ? 'summary_large_image' : 'summary'}">`,
+    articleMeta && articleMeta.publishedTime ? `<meta property="article:published_time" content="${escapeHtml(articleMeta.publishedTime)}">` : '',
+    articleMeta && articleMeta.modifiedTime ? `<meta property="article:modified_time" content="${escapeHtml(articleMeta.modifiedTime)}">` : '',
+    articleMeta && articleMeta.section ? `<meta property="article:section" content="${escapeHtml(articleMeta.section)}">` : '',
+    ...(articleMeta && Array.isArray(articleMeta.tags)
+      ? articleMeta.tags.map((tag) => `<meta property="article:tag" content="${escapeHtml(tag)}">`)
+      : []),
+  ].filter(Boolean).join('\n  ');
+
+  const headExtrasHtml = [
+    isStaticExport ? `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(STATIC_CONTENT_SECURITY_POLICY)}">` : '',
+    isStaticExport ? '<meta name="referrer" content="strict-origin-when-cross-origin">' : '',
+    canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">` : '',
+    '<meta name="theme-color" content="#F9F5EE">',
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    hasFeed ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(blogTitle)}" href="/flux.xml">` : '',
+    socialMetaHtml,
+    ...(Array.isArray(jsonLd) ? jsonLd.filter(Boolean).map((data) => jsonLdScript(data)) : []),
+  ].filter(Boolean).join('\n  ');
 
   const navItems = [
     { key: 'home', href: '/', label: 'Accueil' },
@@ -335,6 +374,7 @@ function renderLayout({
   <title>${escapeHtml(pageTitle)}</title>
   ${description ? `<meta name="description" content="${escapeHtml(description)}">` : ''}
   ${noindex ? '<meta name="robots" content="noindex, nofollow">' : ''}
+  ${headExtrasHtml}
   <link rel="stylesheet" href="/styles/main.css">
   ${extraStylesheet ? `<link rel="stylesheet" href="${escapeHtml(extraStylesheet)}">` : ''}
   <script src="/scripts/blog.js" defer></script>
@@ -382,12 +422,17 @@ function renderLayout({
             <li><a href="/articles">Tous les carnets</a></li>
             <li><a href="/comprendre">Comprendre l'endométriose</a></li>
             <li><a href="/a-propos">Mon parcours</a></li>
-            <li><a href="/ressources">Ressources et numéros d'aide</a></li>
+            <li><a href="/ressources">Associations &amp; repères</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-bottom">
         <p>${escapeHtml(blogTitle)} — Sensibilisation et vécu autour de l'endométriose</p>
+        <nav class="footer-legal" aria-label="Informations légales">
+          <a href="/mentions-legales">Mentions légales</a>
+          <a href="/confidentialite">Confidentialité</a>
+          ${hasFeed ? '<a href="/flux.xml">Flux RSS</a>' : ''}
+        </nav>
         ${adminLinkHtml}
       </div>
     </div>
@@ -632,7 +677,23 @@ function renderThemePage({ site, category, themeArticles }) {
 </div>`;
 }
 
-function renderSingleArticlePage({ site, articles, article }) {
+function renderShareBlock(article, shareUrl) {
+  if (!shareUrl) {
+    return '';
+  }
+  const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${article.title} ${shareUrl}`)}`;
+  return `<section class="share-block" aria-labelledby="share-heading">
+  <h2 id="share-heading" class="share-block__title">Partager ce carnet</h2>
+  <div class="share-block__links">
+    <a class="btn btn-soft" href="${escapeHtml(facebook)}" target="_blank" rel="noopener noreferrer">Facebook</a>
+    <a class="btn btn-soft" href="${escapeHtml(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+    <button class="btn btn-soft" type="button" data-copy-link="${escapeHtml(shareUrl)}" hidden>Copier le lien</button>
+  </div>
+</section>`;
+}
+
+function renderSingleArticlePage({ site, articles, article, shareUrl = '' }) {
   const categories = Array.isArray(site.categories) ? site.categories : [];
   const allPublished = Array.isArray(articles) ? articles : [];
   const cat = findCategory(categories, article.category);
@@ -747,6 +808,8 @@ function renderSingleArticlePage({ site, articles, article }) {
 
     ${tagsHtml}
 
+    ${renderShareBlock(article, shareUrl)}
+
     ${prevNextHtml}
   </article>
 
@@ -854,7 +917,7 @@ function renderAboutPage({ site }) {
 
     <div class="opening__actions" style="margin-top: 2.25rem;">
       <a class="btn btn-primary" href="/articles">Découvrir tous les carnets</a>
-      <a class="btn btn-secondary" href="/ressources">Ressources &amp; soutien</a>
+      <a class="btn btn-secondary" href="/ressources">Associations &amp; repères</a>
     </div>
   </div>
 </div>`;
@@ -928,6 +991,82 @@ function renderNotFoundPage() {
 </div>`;
 }
 
+/*
+ * Mentions légales et confidentialité. Sources vérifiées le 28/11/2026 :
+ * - adresse de l'hébergeur : déclaration de confidentialité de GitHub,
+ *   https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+ * - adresses IP des visiteurs gardées pour la sécurité : « What is GitHub Pages? »,
+ *   https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
+ * - préférences d'affichage dispensées de consentement : CNIL, « Cookies et traceurs : que dit
+ *   la loi ? », https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi
+ * - cadre : loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique.
+ */
+const GITHUB_PRIVACY_URL = 'https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement';
+
+function renderContactLine(site, prefix) {
+  const email = typeof site.contactEmail === 'string' ? site.contactEmail.trim() : '';
+  if (!email) {
+    return '';
+  }
+  return `<p>${escapeHtml(prefix)} <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>.</p>`;
+}
+
+function renderLegalNoticePage({ site }) {
+  const blogTitle = site.blogTitle || 'Entre deux souffles';
+  const authorName = site.authorName || 'Ann-Princesse';
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">Informations légales</p>
+    <h1>Mentions légales</h1>
+    <p class="lead">Les informations prévues par la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique.</p>
+  </header>
+
+  <div class="reading-shell">
+    <div class="article-body">
+      <h2>Édition</h2>
+      <p>« ${escapeHtml(blogTitle)} » est un carnet personnel, tenu à titre non professionnel par ${escapeHtml(authorName)}.</p>
+      ${renderContactLine(site, "Pour écrire à l'autrice :")}
+
+      <h2>Hébergement</h2>
+      <p>Le site est hébergé par GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis.</p>
+
+      <h2>Contenus</h2>
+      <p>Les textes et les illustrations de ce carnet sont protégés par le droit d'auteur : merci de demander l'accord de l'autrice avant toute reprise. Les articles partagent un vécu personnel et des repères accessibles ; ils ne remplacent pas l'avis d'un professionnel de santé.</p>
+
+      <h2>Liens</h2>
+      <p>Les liens vers d'autres sites, comme ceux des associations ou des réseaux sociaux, mènent vers des contenus que ce carnet ne contrôle pas.</p>
+    </div>
+  </div>
+</div>`;
+}
+
+function renderPrivacyPage({ site }) {
+  return `<div class="container">
+  <header class="page-header">
+    <p class="eyebrow">Informations légales</p>
+    <h1>Confidentialité</h1>
+    <p class="lead">Ce carnet se lit sans compte, sans publicité et sans mesure d'audience.</p>
+  </header>
+
+  <div class="reading-shell">
+    <div class="article-body">
+      <h2>Ce que le blog garde de vous</h2>
+      <p>Rien. Le blog ne dépose aucun cookie de mesure d'audience ou de publicité, et n'utilise aucun outil de statistiques.</p>
+
+      <h2>Vos préférences de lecture</h2>
+      <p>La taille du texte et l'ambiance que vous choisissez (Papier, Sépia doux, Soir feutré) sont retenues par votre navigateur, sur votre appareil, pour vos prochaines visites. Elles ne sont jamais envoyées. Une telle mémorisation, qui sert seulement à afficher le blog comme vous l'avez demandé, est dispensée de consentement selon la CNIL. Pour l'effacer, supprimez les données de ce site dans votre navigateur.</p>
+
+      <h2>L'hébergeur</h2>
+      <p>Comme tout hébergeur, GitHub enregistre l'adresse IP des personnes qui visitent ses pages, pour des raisons de sécurité. Ces enregistrements relèvent de la <a href="${escapeHtml(GITHUB_PRIVACY_URL)}" rel="noopener noreferrer">déclaration de confidentialité de GitHub</a>.</p>
+
+      <h2>Partage et liens</h2>
+      <p>Les boutons de partage sont de simples liens : rien n'est chargé depuis Facebook ou WhatsApp tant que vous ne cliquez pas. Les sites vers lesquels mènent les liens appliquent leurs propres règles.</p>
+      ${renderContactLine(site, 'Une question ? Écrivez à')}
+    </div>
+  </div>
+</div>`;
+}
+
 export function renderArticlePreview(payload = {}, site = {}) {
   const categories = Array.isArray(site.categories) ? site.categories : [];
   const title = typeof payload.title === 'string' && payload.title.trim()
@@ -936,7 +1075,9 @@ export function renderArticlePreview(payload = {}, site = {}) {
   const subtitle = typeof payload.subtitle === 'string' ? payload.subtitle.trim() : '';
   const authorNote = typeof payload.authorNote === 'string' ? payload.authorNote.trim() : '';
   const category = typeof payload.category === 'string' ? payload.category : 'vivre-avec';
-  const showSupport = Boolean(payload.showSupportBanner === true || category === 'idees-sombres');
+  // Le volet d'écoute (3114) a été retiré le 20/11/2026 : seul un ancien article qui l'aurait
+  // explicitement demandé l'affiche encore.
+  const showSupport = payload.showSupportBanner === true;
   const blocksHtml = renderBlocks(Array.isArray(payload.blocks) ? payload.blocks : [], {
     dropCapFirstParagraph: true,
   });
@@ -1241,6 +1382,19 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <input id="settings-about-title" type="text" class="admin-input" value="${escapeHtml(site.aboutTitle || '')}" placeholder="Titre de votre parcours">
       </div>
 
+      <div class="admin-grid-2">
+        <div class="admin-field">
+          <label for="settings-public-url">Adresse du blog en ligne</label>
+          <input id="settings-public-url" type="url" class="admin-input" value="${escapeHtml(site.publicUrl || '')}" placeholder="https://...">
+          <p class="admin-form__hint">Elle sert aux liens de partage et aux moteurs de recherche. À changer seulement si le blog déménage.</p>
+        </div>
+        <div class="admin-field">
+          <label for="settings-contact-email">Adresse e-mail de contact (facultative)</label>
+          <input id="settings-contact-email" type="email" class="admin-input" value="${escapeHtml(site.contactEmail || '')}" placeholder="Laissez vide pour ne rien afficher">
+          <p class="admin-form__hint">Si vous la remplissez, elle apparaît dans les mentions légales et la page de confidentialité.</p>
+        </div>
+      </div>
+
       <div class="admin-editor-actions">
         <button type="submit" class="btn btn-primary" id="btn-save-settings">Enregistrer les paramètres</button>
       </div>
@@ -1440,17 +1594,36 @@ export function renderPage(pageSpec = {}) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const articles = Array.isArray(pageSpec.articles) ? pageSpec.articles : [];
   const isStaticExport = Boolean(pageSpec.isStaticExport);
+  const canonicalUrl = pageSpec.kind === 'not-found' ? '' : absoluteUrl(site.publicUrl, pageSpec.route || '/');
+  // Tant qu'aucun vrai article n'est publié, rien n'est proposé aux moteurs de recherche ; les
+  // textes et pages d'exemple ne le sont jamais.
+  const hasRealContent = hasRealPublishedArticle(articles);
 
   let pageTitle = blogTitle;
+  let ogTitle = '';
   let description = site.tagline || '';
   let activeNav = '';
   let isArticle = false;
   let bodyHtml = '';
+  let noindex = !hasRealContent;
+  let ogType = 'website';
+  let articleMeta = null;
+  const jsonLd = [];
 
   switch (pageSpec.kind) {
     case 'home':
       activeNav = 'home';
       bodyHtml = renderHomePage({ site, articles });
+      if (canonicalUrl) {
+        jsonLd.push({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: blogTitle,
+          url: canonicalUrl,
+          inLanguage: 'fr-FR',
+          description: site.tagline || undefined,
+        });
+      }
       break;
     case 'articles':
       pageTitle = `Les carnets — ${blogTitle}`;
@@ -1479,35 +1652,78 @@ export function renderPage(pageSpec = {}) {
     }
     case 'article': {
       const article = pageSpec.article || {};
+      const categories = Array.isArray(site.categories) ? site.categories : [];
+      const category = findCategory(categories, article.category);
+      const tags = Array.isArray(article.tags) ? article.tags.filter((t) => typeof t === 'string' && t.trim()) : [];
       pageTitle = `${article.title || 'Carnet'} — ${blogTitle}`;
+      ogTitle = article.title || '';
       description = article.excerpt || article.subtitle || description;
       activeNav = 'articles';
       isArticle = true;
-      bodyHtml = renderSingleArticlePage({ site, articles, article });
+      ogType = 'article';
+      noindex = !hasRealContent || isSeededSampleArticle(article);
+      articleMeta = {
+        publishedTime: article.publishedAt || '',
+        modifiedTime: article.updatedAt || '',
+        section: category ? category.label : '',
+        tags,
+      };
+      if (canonicalUrl) {
+        jsonLd.push({
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: article.title,
+          description: description || undefined,
+          datePublished: article.publishedAt || undefined,
+          dateModified: article.updatedAt || article.publishedAt || undefined,
+          inLanguage: 'fr-FR',
+          mainEntityOfPage: canonicalUrl,
+          url: canonicalUrl,
+          author: { '@type': 'Person', name: site.authorName || 'Ann-Princesse' },
+          articleSection: category ? category.label : undefined,
+          keywords: tags.length > 0 ? tags.join(', ') : undefined,
+          image: pageSpec.ogImage && pageSpec.ogImage.url ? [pageSpec.ogImage.url] : undefined,
+        });
+      }
+      bodyHtml = renderSingleArticlePage({ site, articles, article, shareUrl: canonicalUrl });
       break;
     }
     case 'comprendre':
       pageTitle = `Comprendre l'endométriose — ${blogTitle}`;
       description = "Comprendre les mécanismes de l'endométriose sans jargon médical.";
       activeNav = 'comprendre';
+      noindex = true;
       bodyHtml = renderComprendrePage();
       break;
     case 'about':
       pageTitle = `${site.aboutTitle || 'Mon parcours'} — ${blogTitle}`;
       description = site.authorBio || description;
       activeNav = 'about';
+      noindex = true;
       bodyHtml = renderAboutPage({ site });
       break;
     case 'resources':
-      pageTitle = `Ressources et aide — ${blogTitle}`;
-      description = "Numéros d'écoute 24h/24 (3114, S.O.S Amitié), urgences et associations de soutien.";
+      pageTitle = `Associations & repères — ${blogTitle}`;
+      description = "Associations de patientes, informations fiables et repères pour préparer ses rendez-vous médicaux autour de l'endométriose.";
       activeNav = 'resources';
+      noindex = true;
       bodyHtml = renderResourcesPage();
+      break;
+    case 'mentions-legales':
+      pageTitle = `Mentions légales — ${blogTitle}`;
+      description = `Éditrice, hébergement et conditions de reprise des contenus du carnet ${blogTitle}.`;
+      bodyHtml = renderLegalNoticePage({ site });
+      break;
+    case 'confidentialite':
+      pageTitle = `Confidentialité — ${blogTitle}`;
+      description = "Ce que le blog garde (rien), vos préférences de lecture et les journaux de l'hébergeur.";
+      bodyHtml = renderPrivacyPage({ site });
       break;
     case 'not-found':
     default:
       pageTitle = `Page introuvable — ${blogTitle}`;
       description = 'Cette page est introuvable.';
+      noindex = true;
       bodyHtml = renderNotFoundPage();
       break;
   }
@@ -1520,5 +1736,12 @@ export function renderPage(pageSpec = {}) {
     isStaticExport,
     site,
     bodyHtml,
+    noindex,
+    canonicalUrl,
+    ogType,
+    ogTitle,
+    ogImage: pageSpec.ogImage || null,
+    articleMeta,
+    jsonLd,
   });
 }

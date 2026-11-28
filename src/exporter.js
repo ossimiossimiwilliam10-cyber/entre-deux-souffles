@@ -11,6 +11,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getConfig } from './config.js';
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
+import { hasRealPublishedArticle, isSeededSampleArticle } from './samples.js';
+import {
+  basePathOf,
+  buildRssFeed,
+  buildSitemap,
+  normalizePublicUrl,
+  rewriteInternalUrls,
+} from './seo.js';
 import * as defaultStore from './store.js';
 
 function normalizePathForComparison(targetPath) {
@@ -210,8 +218,8 @@ function defaultFallbackRenderPage(pageSpec) {
       mainHtml = `<h1>${escapeHtml(site.aboutTitle || 'Mon parcours')}</h1>${renderFallbackBlocks(site.aboutBlocks)}`;
       break;
     case 'resources':
-      pageTitle = `Ressources et aide — ${blogTitle}`;
-      mainHtml = `<h1>Ressources et aide</h1><ul><li><strong>3114</strong> — Numéro national de prévention du suicide (24h/24, gratuit)</li><li><strong>15 / 112</strong> — Urgences médicales</li><li><strong>S.O.S Amitié</strong> — 09 72 39 40 50</li><li><strong>Fil Santé Jeunes</strong> — 0 800 235 236</li><li><strong>EndoFrance</strong> et <strong>EndoMind</strong> — Associations de soutien</li></ul>`;
+      pageTitle = `Associations &amp; repères — ${blogTitle}`;
+      mainHtml = `<h1>Associations et repères</h1><ul><li><strong>EndoFrance</strong> — Association française de lutte contre l'endométriose</li><li><strong>EndoMind</strong> — Sensibilisation, soutien et recherche</li></ul>`;
       break;
     case 'not-found':
     default:
@@ -281,6 +289,36 @@ async function replaceDirectoryContentsInPlace(targetDir, stagingDir) {
   await moveOrCopyDirContents(stagingDir, targetDir);
 }
 
+/**
+ * Pages ouvertes au référencement : rien tant qu'aucun vrai article n'est publié, puis l'accueil,
+ * les listes, les thèmes qui ont un vrai article, les vrais articles et les pages légales. Les
+ * pages et textes d'exemple n'y figurent jamais.
+ */
+function collectSitemapEntries(site, publishedArticles) {
+  if (!hasRealPublishedArticle(publishedArticles)) {
+    return [];
+  }
+  const realArticles = publishedArticles.filter((article) => !isSeededSampleArticle(article));
+  const lastUpdate = realArticles
+    .map((article) => article.updatedAt || article.publishedAt)
+    .filter(Boolean)
+    .sort()
+    .pop();
+  const categories = Array.isArray(site?.categories) ? site.categories : [];
+  return [
+    { route: '/', lastmod: lastUpdate },
+    { route: '/articles', lastmod: lastUpdate },
+    ...categories
+      .filter((cat) => cat && isSafeSlug(cat.slug) && realArticles.some((a) => a.category === cat.slug))
+      .map((cat) => ({ route: `/themes/${cat.slug}` })),
+    ...realArticles
+      .filter((article) => isSafeSlug(article.slug))
+      .map((article) => ({ route: `/articles/${article.slug}`, lastmod: article.updatedAt || article.publishedAt })),
+    { route: '/mentions-legales' },
+    { route: '/confidentialite' },
+  ];
+}
+
 export async function exportStaticSite({
   store = defaultStore,
   renderPage,
@@ -288,7 +326,13 @@ export async function exportStaticSite({
   exportDir,
   uploadsDir,
   dataDir,
+  publicUrl = '',
+  buildDate = new Date(),
 } = {}) {
+  // Avec une adresse publique, les liens internes prennent son sous-dossier et le flux RSS, le
+  // plan du site et robots.txt sont produits ; sans elle, l'export reste à la racine.
+  const cleanPublicUrl = normalizePublicUrl(publicUrl);
+  const basePath = basePathOf(cleanPublicUrl);
   const cfg = getConfig();
   const resolvedPublicDir = path.resolve(publicDir ?? cfg.publicDir);
   const resolvedExportDir = path.resolve(exportDir ?? cfg.exportDir);
@@ -371,7 +415,8 @@ export async function exportStaticSite({
       const html = typeof rendered === 'string'
         ? rendered
         : (rendered && typeof rendered.html === 'string' ? rendered.html : '');
-      fileCount += await writeExportPage(stagingDir, relativeFilePath, html);
+      const finalHtml = cleanPublicUrl ? rewriteInternalUrls(html, basePath) : html;
+      fileCount += await writeExportPage(stagingDir, relativeFilePath, finalHtml);
     };
 
     await renderAndWrite('index.html', {
@@ -415,6 +460,32 @@ export async function exportStaticSite({
       site,
       articles: publishedArticles,
     });
+
+    for (const legalKind of ['mentions-legales', 'confidentialite']) {
+      await renderAndWrite(path.join(legalKind, 'index.html'), {
+        route: `/${legalKind}`,
+        kind: legalKind,
+        site,
+        articles: publishedArticles,
+      });
+    }
+
+    if (cleanPublicUrl) {
+      const feed = buildRssFeed({ site, articles: publishedArticles, publicUrl: cleanPublicUrl, buildDate });
+      fileCount += await writeExportPage(stagingDir, 'flux.xml', feed);
+      const sitemap = buildSitemap({
+        publicUrl: cleanPublicUrl,
+        entries: collectSitemapEntries(site, publishedArticles),
+      });
+      fileCount += await writeExportPage(stagingDir, 'sitemap.xml', sitemap);
+      fileCount += await writeExportPage(
+        stagingDir,
+        'robots.txt',
+        `User-agent: *\nAllow: /\n\nSitemap: ${cleanPublicUrl}/sitemap.xml\n`
+      );
+      // GitHub Pages : servir les fichiers tels quels, sans transformation.
+      fileCount += await writeExportPage(stagingDir, '.nojekyll', '');
+    }
 
     const categories = Array.isArray(site?.categories) ? site.categories : [];
     for (const category of categories) {

@@ -479,7 +479,8 @@ export async function runTier2(ctx) {
               }));
               return { telLinks, blankLinks };
             });
-            assert.ok(linkAudit.telLinks.some((h) => /3114/.test(h)), 'Expected tel:3114 link on /ressources');
+            // Les numéros d'écoute ont été retirés le 20/11/2026 : plus aucun lien d'appel ici.
+            assert.deepEqual(linkAudit.telLinks, [], 'No tel: link expected on /ressources since 20/11');
             for (const bl of linkAudit.blankLinks) {
               assert.match(bl.rel, /noopener/i, `target="_blank" link ${bl.href} missing rel="noopener"`);
             }

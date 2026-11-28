@@ -579,17 +579,19 @@ export async function runTier1(ctx) {
     },
     {
       id: 'T1-F05-03',
-      name: 'F5: /ressources displays 3114, S.O.S Amitié, Fil Santé Jeunes, 15, 112, EndoFrance, EndoMind',
+      // Le volet d'écoute (3114, S.O.S Amitié…) a été retiré le 20/11/2026 : la page présente
+      // désormais les associations et les repères pour les rendez-vous médicaux.
+      name: 'F5: /ressources presents EndoFrance & EndoMind associations, without the crisis lines removed on 20/11',
       fn: async () => {
         await withIsolatedServer(ctx, {}, async (srv) => {
           const { context, page, probes } = await openFreshPage(ctx.browser, srv.baseUrl);
           try {
             await verifyPublicRoute(page, srv.baseUrl, '/ressources', probes);
             const txt = normFr(await page.locator('main').innerText());
-            for (const token of ['3114', 'sos amitie', 'fil sante jeunes', '15', '112', 'endofrance', 'endomind']) {
-              const stripped = txt.replace(/\./g, '');
-              assert.ok(stripped.includes(token), `Expected "${token}" on /ressources`);
+            for (const token of ['endofrance', 'endomind']) {
+              assert.ok(txt.includes(token), `Expected "${token}" on /ressources`);
             }
+            assert.equal(txt.includes('3114'), false, 'The 3114 panel was removed on 20/11');
           } finally {
             await context.close();
           }
@@ -598,18 +600,19 @@ export async function runTier1(ctx) {
     },
     {
       id: 'T1-F05-04',
-      name: 'F5: Sensitive idees-sombres article displays gentle warning and 3114 support banner',
+      name: 'F5: Moral-exhaustion article (theme idees-sombres) renders without the crisis banner removed on 20/11',
       fn: async () => {
         await withIsolatedServer(ctx, {}, async (srv) => {
           const { context, page, probes } = await openFreshPage(ctx.browser, srv.baseUrl);
           try {
             await page.goto(`${srv.baseUrl}/themes/idees-sombres`, { waitUntil: 'networkidle' });
+            assert.match(normFr(await page.locator('main').innerText()), /epuisement moral/);
             const href = await page.locator('a[href^="/articles/"]').first().getAttribute('href');
             assert.ok(href, 'Expected published article under /themes/idees-sombres');
             await page.goto(`${srv.baseUrl}${href}`, { waitUntil: 'networkidle' });
             const txt = normFr(await page.locator('main').innerText());
-            assert.match(txt, /3114/, 'Expected 3114 support banner on sensitive article');
-            probes.assertClean('3114 banner');
+            assert.equal(txt.includes('3114'), false, 'The crisis banner was removed on 20/11');
+            probes.assertClean('moral exhaustion article');
           } finally {
             await context.close();
           }

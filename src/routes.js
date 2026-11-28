@@ -18,6 +18,7 @@ import {
 } from './auth.js';
 import { exportStaticSite } from './exporter.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
+import { buildRssFeed } from './seo.js';
 import * as store from './store.js';
 import {
   renderAccessPage,
@@ -48,6 +49,7 @@ export const CONTENT_SECURITY_POLICY = [
 ].join('; ');
 
 const MIME_TYPES = Object.freeze({
+  '.xml': 'application/xml; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
@@ -457,6 +459,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
     }
 
     if (pathname === '/api/admin/export' && method === 'POST') {
+      const site = await store.getSite();
       const result = await exportStaticSite({
         store,
         renderPage,
@@ -464,6 +467,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
         exportDir: config.exportDir,
         uploadsDir: config.uploadsDir,
         dataDir: config.dataDir,
+        publicUrl: site.publicUrl,
       });
       sendJson(req, res, 200, result);
       return;
@@ -617,6 +621,10 @@ export async function handleRequest(req, res, { config, url, auth }) {
     { prefix: '/assets/', baseDir: path.join(config.publicDir, 'assets') },
     { prefix: '/uploads/', baseDir: config.uploadsDir },
   ];
+
+  if (rawPathname === '/favicon.svg' && (await tryServeStaticFile(req, res, config.publicDir, 'favicon.svg'))) {
+    return;
+  }
 
   for (const mount of staticMounts) {
     if (rawPathname.startsWith(mount.prefix)) {
@@ -793,6 +801,32 @@ export async function handleRequest(req, res, { config, url, auth }) {
       isStaticExport: false,
     });
     sendHtml(req, res, 200, html);
+    return;
+  }
+
+  if (pathname === '/mentions-legales' || pathname === '/confidentialite') {
+    const html = renderPage({
+      route: pathname,
+      kind: pathname.slice(1),
+      site,
+      articles: publishedArticles,
+      isStaticExport: false,
+    });
+    sendHtml(req, res, 200, html);
+    return;
+  }
+
+  if (pathname === '/flux.xml') {
+    const feed = buildRssFeed({ site, articles: publishedArticles });
+    if (!feed) {
+      await renderNotFound(req, res, site, publishedArticles);
+      return;
+    }
+    res.writeHead(200, buildSecurityHeaders({
+      'Content-Type': 'application/rss+xml; charset=utf-8',
+      'Cache-Control': 'no-store',
+    }));
+    res.end(req.method === 'HEAD' ? undefined : feed);
     return;
   }
 

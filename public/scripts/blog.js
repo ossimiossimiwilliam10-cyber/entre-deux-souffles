@@ -230,10 +230,34 @@
     }
   }
 
+  // « Copier le lien » n'apparaît que si le navigateur sait copier : sinon les liens de partage
+  // suffisent.
+  function initCopyLink() {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+      return;
+    }
+    document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+      const label = btn.textContent;
+      btn.hidden = false;
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.getAttribute('data-copy-link') || window.location.href);
+          btn.textContent = 'Lien copié';
+        } catch {
+          btn.textContent = 'Copie impossible';
+        }
+        window.setTimeout(() => {
+          btn.textContent = label;
+        }, 2000);
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initReadingComfort();
     initMobileNav();
     initReadingProgress();
     initStaticCatalogSearch();
+    initCopyLink();
   });
 })();

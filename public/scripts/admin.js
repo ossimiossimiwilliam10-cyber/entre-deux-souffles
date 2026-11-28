@@ -520,6 +520,8 @@
     setVal('settings-author-role', site.authorRole);
     setVal('settings-author-bio', site.authorBio);
     setVal('settings-about-title', site.aboutTitle);
+    setVal('settings-public-url', site.publicUrl);
+    setVal('settings-contact-email', site.contactEmail);
   }
 
   function renderBackupsList(backups) {
@@ -851,6 +853,8 @@
         authorRole: document.getElementById('settings-author-role')?.value?.trim() || '',
         authorBio: document.getElementById('settings-author-bio')?.value?.trim() || '',
         aboutTitle: document.getElementById('settings-about-title')?.value?.trim() || '',
+        publicUrl: document.getElementById('settings-public-url')?.value?.trim() || '',
+        contactEmail: document.getElementById('settings-contact-email')?.value?.trim() || '',
       };
 
       const res = await fetch('/api/admin/site', {
