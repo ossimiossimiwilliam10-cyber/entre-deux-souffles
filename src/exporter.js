@@ -327,7 +327,8 @@ export async function exportStaticSite({
   uploadsDir,
   dataDir,
   publicUrl = '',
-  buildDate = new Date(),
+  buildDate = null,
+  now = Date.now(),
 } = {}) {
   // Avec une adresse publique, les liens internes prennent son sous-dossier et le flux RSS, le
   // plan du site et robots.txt sont produits ; sans elle, l'export reste à la racine.
@@ -390,7 +391,8 @@ export async function exportStaticSite({
   }
 
   const site = await resolvedStore.getSite();
-  const rawArticles = await resolvedStore.listArticles({ status: 'published' });
+  // « now » : un article programmé paraît dès que son heure est passée.
+  const rawArticles = await resolvedStore.listArticles({ status: 'published', now });
   const publishedArticles = Array.isArray(rawArticles)
     ? rawArticles.filter((article) => article && article.status === 'published')
     : [];
@@ -471,7 +473,15 @@ export async function exportStaticSite({
     }
 
     if (cleanPublicUrl) {
-      const feed = buildRssFeed({ site, articles: publishedArticles, publicUrl: cleanPublicUrl, buildDate });
+      // Date du flux : celle du dernier article changé, pour qu'un site identique donne des
+      // fichiers identiques (la mise en ligne ne repart que si quelque chose a vraiment changé).
+      const latestChange = publishedArticles
+        .map((article) => article.updatedAt || article.publishedAt)
+        .filter((value) => value && !Number.isNaN(Date.parse(value)))
+        .sort()
+        .pop();
+      const feedDate = buildDate || (latestChange ? new Date(latestChange) : null);
+      const feed = buildRssFeed({ site, articles: publishedArticles, publicUrl: cleanPublicUrl, buildDate: feedDate });
       fileCount += await writeExportPage(stagingDir, 'flux.xml', feed);
       const sitemap = buildSitemap({
         publicUrl: cleanPublicUrl,

@@ -1063,5 +1063,74 @@
     });
   }
 
+  // Mise en ligne : l'état de l'envoi du contenu et de la dernière mise à jour du blog en ligne.
+  function formatClockFr(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const sameDay = new Date().toDateString() === date.toDateString();
+    const time = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit' }).format(date).replace(':', ' h ');
+    if (sameDay) return `aujourd'hui à ${time}`;
+    const day = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+    return `${day} à ${time}`;
+  }
+
+  function describeOnline(data) {
+    const envoi = (data && data.envoi) || {};
+    const enLigne = (data && data.enLigne) || {};
+    const lastDeploy = enLigne.dernierDeploiement && enLigne.dernierDeploiement.date;
+    const online = lastDeploy ? ` Dernière mise à jour du blog en ligne : ${formatClockFr(lastDeploy)}.` : '';
+    switch (envoi.etat) {
+      case 'inactive':
+        return "La mise en ligne automatique n'est pas active sur cet ordinateur. Ouvrez le blog avec « Ouvrir-Mon-Blog » pour l'activer.";
+      case 'en-attente':
+        return `Envoi en ligne dans quelques secondes…${online}`;
+      case 'en-cours':
+        return `Envoi en cours…${online}`;
+      case 'a-jour':
+        return `À jour : dernier envoi ${formatClockFr(envoi.derniereReussite)}. ${envoi.message || ''}${online}`;
+      case 'erreur':
+        return `Envoi impossible pour l'instant (la connexion à internet est-elle active ?). Un nouvel essai partira au prochain enregistrement, ou cliquez sur « Envoyer maintenant ».${online}`;
+      default:
+        return `État de la mise en ligne inconnu.${online}`;
+    }
+  }
+
+  async function refreshOnlineStatus() {
+    const el = document.getElementById('admin-online-status');
+    if (!el) return;
+    try {
+      const res = await fetch('/api/admin/envoi');
+      if (!res.ok) return;
+      el.textContent = describeOnline(await res.json());
+    } catch {
+      // hors ligne : l'affichage précédent reste
+    }
+  }
+
+  const sendOnlineBtn = document.getElementById('btn-send-online');
+  if (sendOnlineBtn) {
+    sendOnlineBtn.addEventListener('click', async () => {
+      const el = document.getElementById('admin-online-status');
+      sendOnlineBtn.disabled = true;
+      if (el) el.textContent = 'Envoi en cours…';
+      try {
+        const res = await fetch('/api/admin/envoi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (el) el.textContent = data.envoi ? describeOnline(data) : (data.error || 'Envoi impossible pour l’instant.');
+      } finally {
+        sendOnlineBtn.disabled = false;
+      }
+    });
+  }
+
+  refreshOnlineStatus();
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') refreshOnlineStatus();
+  }, 30000);
+
   refreshAllData();
 })();

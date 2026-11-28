@@ -97,7 +97,7 @@ function isAnnounceable(article) {
 }
 
 /** Flux RSS 2.0 des vrais articles publiés (jamais les brouillons ni les textes d'exemple). */
-export function buildRssFeed({ site = {}, articles = [], publicUrl = '', buildDate = new Date() } = {}) {
+export function buildRssFeed({ site = {}, articles = [], publicUrl = '', buildDate = null } = {}) {
   const base = normalizePublicUrl(publicUrl || site.publicUrl);
   if (!base) {
     return '';
@@ -129,7 +129,9 @@ export function buildRssFeed({ site = {}, articles = [], publicUrl = '', buildDa
     `    <link>${escapeHtml(`${base}/`)}</link>`,
     `    <description>${escapeHtml(site.tagline || '')}</description>`,
     '    <language>fr-FR</language>',
-    `    <lastBuildDate>${toRfc822(buildDate.toISOString())}</lastBuildDate>`,
+    buildDate instanceof Date && !Number.isNaN(buildDate.getTime())
+      ? `    <lastBuildDate>${toRfc822(buildDate.toISOString())}</lastBuildDate>`
+      : '',
     `    <atom:link href="${escapeHtml(`${base}/flux.xml`)}" rel="self" type="application/rss+xml"/>`,
     ...items,
     '  </channel>',

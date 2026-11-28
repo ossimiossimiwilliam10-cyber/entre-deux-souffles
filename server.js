@@ -15,6 +15,7 @@ import { loadConfig } from './src/config.js';
 import { handleRequest } from './src/routes.js';
 import { escapeHtml } from './src/sanitize.js';
 import { initStore } from './src/store.js';
+import { createContentSync } from './src/synchro.js';
 
 function isDirectExecution() {
   if (!process.argv[1]) {
@@ -77,6 +78,11 @@ export async function createServer(options = {}) {
   const config = loadConfig(options);
   await initStore(config);
   const auth = createAuth({ accessFile: config.accessFile });
+  // L'envoi du contenu en ligne ne tourne que pour le vrai blog (lancement direct), jamais
+  // pendant les essais.
+  const contentSync = options.contentSync
+    ? createContentSync({ projectRoot: config.projectRoot, dataDir: config.dataDir })
+    : null;
 
   const server = http.createServer(async (req, res) => {
     let url;
@@ -104,7 +110,7 @@ export async function createServer(options = {}) {
         return;
       }
 
-      await handleRequest(req, res, { config, url, auth });
+      await handleRequest(req, res, { config, url, auth, contentSync });
     } catch (err) {
       console.error('Erreur lors du traitement de la requête:', err);
       sendErrorResponse(
@@ -119,6 +125,7 @@ export async function createServer(options = {}) {
 
   server.config = config;
   server.auth = auth;
+  server.contentSync = contentSync;
   return server;
 }
 
@@ -153,9 +160,11 @@ export async function startServer(options = {}) {
 }
 
 if (isDirectExecution()) {
-  startServer()
+  startServer({ contentSync: true })
     .then(({ server, url }) => {
       console.log(`Entre deux souffles est ouvert sur ${url}`);
+      // Au démarrage, ce qui aurait été écrit hors ligne part en ligne.
+      server.contentSync?.schedule();
 
       const shutdown = () => {
         server.close(() => {

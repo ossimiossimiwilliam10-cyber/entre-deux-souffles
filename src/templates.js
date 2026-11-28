@@ -1227,7 +1227,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     <button type="button" role="tab" aria-selected="true" class="admin-tab is-active" id="tab-btn-articles" data-admin-tab="articles">Mes articles</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-editor" data-admin-tab="editor">Atelier d'écriture</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-settings" data-admin-tab="settings">Mon blog &amp; Paramètres</button>
-    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-export" data-admin-tab="export">Exporter &amp; Sauvegarde</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-export" data-admin-tab="export">Mise en ligne &amp; Sauvegarde</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-help" data-admin-tab="help">Aide &amp; Mode d'emploi</button>
   </div>
 
@@ -1504,11 +1504,21 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     </form>
   </section>
 
-  <!-- Onglet 4 : Exporter & Sauvegarde -->
+  <!-- Onglet 4 : Mise en ligne & Sauvegarde -->
   <section class="admin-panel" id="panel-export" data-admin-panel="export" aria-labelledby="tab-btn-export" hidden>
+    <div class="admin-card-block" id="admin-online-card">
+      <h2>Mise en ligne</h2>
+      <p>Chaque article publié ou programmé part tout seul vers le blog en ligne, quelques secondes après l'enregistrement ; le blog en ligne se met à jour dans les minutes qui suivent. Vos brouillons restent sur cet ordinateur.</p>
+      <p id="admin-online-status" class="admin-export-status" role="status" aria-live="polite">Recherche de l'état de la mise en ligne…</p>
+      <div class="admin-editor-actions">
+        <button type="button" class="btn btn-secondary" id="btn-send-online">Envoyer maintenant</button>
+        ${normalizePublicUrl(site.publicUrl) ? `<a class="btn btn-secondary" href="${escapeHtml(normalizePublicUrl(site.publicUrl))}/" target="_blank" rel="noopener noreferrer">Voir le blog en ligne</a>` : ''}
+      </div>
+    </div>
+
     <div class="admin-card-block">
-      <h2>Préparer le blog pour la mise en ligne</h2>
-      <p>En un clic, générez une version complète et autonome de votre blog public (sans cet espace privé d'écriture ni vos brouillons), prête à être déposée chez un hébergeur.</p>
+      <h2>Exporter une copie du site</h2>
+      <p>En un clic, générez une version complète et autonome de votre blog public (sans cet espace privé d'écriture ni vos brouillons), prête à être déposée chez un autre hébergeur si un jour le blog déménage.</p>
       <div class="admin-editor-actions">
         <button type="button" class="btn btn-primary" id="btn-export-site">Exporter le site</button>
       </div>

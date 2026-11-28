@@ -1,0 +1,25 @@
+# Relais de la branche « contenu » (copié dans .github/workflows/relais.yml de cette branche).
+#
+# Quand l'Espace d'écriture envoie du contenu, ce relais demande tout de suite la publication du
+# blog sur main, sans attendre le passage de l'heure suivante. Les notes écrites par la
+# publication elle-même (dossier etat/) ne le déclenchent pas.
+name: Relais vers la publication
+
+on:
+  push:
+    branches: [contenu]
+    paths-ignore:
+      - 'etat/**'
+
+permissions:
+  actions: write
+
+jobs:
+  relayer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Demander la publication du blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publication.yml --ref main --repo "$GITHUB_REPOSITORY"

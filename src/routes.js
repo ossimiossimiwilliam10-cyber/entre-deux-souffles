@@ -300,7 +300,7 @@ function detectRasterImage(buffer) {
   return null;
 }
 
-async function handleApiRequest(req, res, { config, url, pathname, method, auth }) {
+async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync }) {
   try {
     if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
       sendJson(req, res, 200, { ok: true });
@@ -354,6 +354,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
       if (method === 'POST') {
         const body = await readJsonBody(req, config.maxJsonBodyBytes);
         const article = await store.createArticle(body);
+        contentSync?.schedule();
         sendJson(req, res, 201, { article });
         return;
       }
@@ -367,6 +368,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
         if (method === 'PATCH') {
           const body = await readJsonBody(req, config.maxJsonBodyBytes);
           const article = await store.setArticleStatus(id, body.status, body.publishAt);
+          contentSync?.schedule();
           sendJson(req, res, 200, { article });
           return;
         }
@@ -384,15 +386,44 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
         if (method === 'PUT') {
           const body = await readJsonBody(req, config.maxJsonBodyBytes);
           const article = await store.updateArticle(id, body);
+          contentSync?.schedule();
           sendJson(req, res, 200, { article });
           return;
         }
 
         if (method === 'DELETE') {
           const result = await store.deleteArticle(id);
+          contentSync?.schedule();
           sendJson(req, res, 200, result);
           return;
         }
+      }
+    }
+
+    // Mise en ligne : où en est l'envoi du contenu, et ce que la publication en ligne a fait.
+    if (pathname === '/api/admin/envoi') {
+      if (method === 'GET' || method === 'HEAD') {
+        sendJson(req, res, 200, {
+          envoi: contentSync ? contentSync.status() : { etat: 'inactive' },
+          enLigne: contentSync ? await contentSync.readOnlineState() : null,
+        });
+        return;
+      }
+      if (method === 'POST') {
+        if (!contentSync) {
+          throw new store.StoreError(409, "La mise en ligne automatique n'est pas active sur cet ordinateur.");
+        }
+        try {
+          await contentSync.syncNow();
+        } catch {
+          // L'état garde le message d'échec, renvoyé ci-dessous.
+        }
+        const envoi = contentSync.status();
+        sendJson(req, res, envoi.etat === 'erreur' ? 502 : 200, {
+          envoi,
+          enLigne: await contentSync.readOnlineState(),
+        });
+        return;
       }
     }
 
@@ -429,6 +460,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
       if (method === 'PUT') {
         const body = await readJsonBody(req, config.maxJsonBodyBytes);
         const site = await store.updateSite(body);
+        contentSync?.schedule();
         sendJson(req, res, 200, { site });
         return;
       }
@@ -506,6 +538,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
     if (pathname === '/api/admin/restore' && method === 'POST') {
       const body = await readJsonBody(req, config.maxJsonBodyBytes);
       const result = await store.restoreBackup(body.filename);
+      contentSync?.schedule();
       sendJson(req, res, 200, result);
       return;
     }
@@ -599,13 +632,13 @@ async function handleAccessForm(req, res, { pathname, auth }) {
   }));
 }
 
-export async function handleRequest(req, res, { config, url, auth }) {
+export async function handleRequest(req, res, { config, url, auth, contentSync = null }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    await handleApiRequest(req, res, { config, url, pathname, method, auth });
+    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync });
     return;
   }
 
