@@ -1641,3 +1641,46 @@ html[data-reading-theme="soir"] .comfort-btn[aria-pressed="true"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Liens légaux du pied de page et bloc de partage : mêmes jetons que le reste du carnet. */
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+
+.footer-legal a {
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-quill);
+  text-underline-offset: 3px;
+}
+
+.footer-legal a:hover {
+  color: var(--accent-terracotta);
+}
+
+.share-block {
+  margin: 0 0 2rem;
+}
+
+.share-block__title {
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin: 0 0 0.75rem;
+}
+
+.share-block__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.footer-follow a {
+  color: var(--accent-terracotta);
+  font-weight: 600;
+}

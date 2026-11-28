@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ossimiossimiwilliam10-cyber.github.io/entre-deux-souffles/sitemap.xml
