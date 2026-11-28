@@ -173,6 +173,7 @@ export function createContentSync({
   branch = CONTENT_BRANCH,
   delayMs = 15000,
   now = () => new Date(),
+  onSynced = null,
 } = {}) {
   let timer = null;
   let running = null;
@@ -246,6 +247,10 @@ export function createContentSync({
     state.etat = 'a-jour';
     state.derniereReussite = now().toISOString();
     state.message = `${counts.articles} article${counts.articles > 1 ? 's' : ''} en ligne ou programmé${counts.articles > 1 ? 's' : ''}.`;
+    if (typeof onSynced === 'function') {
+      // Suite éventuelle (publication de secours depuis l'ordinateur) : jamais bloquante.
+      Promise.resolve().then(() => onSynced({ changed, pushed: ahead })).catch(() => {});
+    }
     return { changed, pushed: ahead, ...counts };
   }
 

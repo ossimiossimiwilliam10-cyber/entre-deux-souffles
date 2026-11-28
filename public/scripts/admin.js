@@ -1077,8 +1077,22 @@
   function describeOnline(data) {
     const envoi = (data && data.envoi) || {};
     const enLigne = (data && data.enLigne) || {};
-    const lastDeploy = enLigne.dernierDeploiement && enLigne.dernierDeploiement.date;
-    const online = lastDeploy ? ` Dernière mise à jour du blog en ligne : ${formatClockFr(lastDeploy)}.` : '';
+    const locale = (data && data.publicationLocale) || {};
+    let online = '';
+    if (locale.mode === 'ordinateur') {
+      // Publication de secours : c'est cet ordinateur qui met le blog en ligne.
+      const last = locale.derniere && locale.derniere.date;
+      if (locale.etat === 'erreur') {
+        online = ` La mise en ligne par cet ordinateur a échoué pour l'instant ; elle réessaiera dans quelques minutes.`;
+      } else if (last) {
+        online = ` Cet ordinateur met le blog en ligne : dernière mise à jour ${formatClockFr(last)}.`;
+      } else {
+        online = ' Cet ordinateur met le blog en ligne dès qu’il y a du nouveau.';
+      }
+    } else {
+      const lastDeploy = enLigne.dernierDeploiement && enLigne.dernierDeploiement.date;
+      online = lastDeploy ? ` Dernière mise à jour du blog en ligne : ${formatClockFr(lastDeploy)}.` : '';
+    }
     switch (envoi.etat) {
       case 'inactive':
         return "La mise en ligne automatique n'est pas active sur cet ordinateur. Ouvrez le blog avec « Ouvrir-Mon-Blog » pour l'activer.";

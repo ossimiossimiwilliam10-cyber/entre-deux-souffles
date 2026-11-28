@@ -15,6 +15,7 @@ import { loadConfig } from './src/config.js';
 import { handleRequest } from './src/routes.js';
 import { escapeHtml } from './src/sanitize.js';
 import { initStore } from './src/store.js';
+import { createLocalPublisher, readPublishingMode } from './src/publication-locale.js';
 import { createContentSync } from './src/synchro.js';
 
 function isDirectExecution() {
@@ -79,10 +80,28 @@ export async function createServer(options = {}) {
   await initStore(config);
   const auth = createAuth({ accessFile: config.accessFile });
   // L'envoi du contenu en ligne ne tourne que pour le vrai blog (lancement direct), jamais
-  // pendant les essais.
+  // pendant les essais. La publication de secours (depuis cet ordinateur) ne s'active que si
+  // .local/publication.json le demande : voir src/publication-locale.js.
+  let localPublisher = null;
+  const publishLocallyIfChosen = async () => {
+    if (localPublisher && (await readPublishingMode(config.localDir)) === 'ordinateur') {
+      await localPublisher.publishIfChanged();
+    }
+  };
   const contentSync = options.contentSync
-    ? createContentSync({ projectRoot: config.projectRoot, dataDir: config.dataDir })
+    ? createContentSync({
+        projectRoot: config.projectRoot,
+        dataDir: config.dataDir,
+        onSynced: publishLocallyIfChosen,
+      })
     : null;
+  if (contentSync) {
+    localPublisher = createLocalPublisher({
+      projectRoot: config.projectRoot,
+      contentDir: contentSync.worktreeDir,
+      localDir: config.localDir,
+    });
+  }
 
   const server = http.createServer(async (req, res) => {
     let url;
@@ -110,7 +129,7 @@ export async function createServer(options = {}) {
         return;
       }
 
-      await handleRequest(req, res, { config, url, auth, contentSync });
+      await handleRequest(req, res, { config, url, auth, contentSync, localPublisher });
     } catch (err) {
       console.error('Erreur lors du traitement de la requête:', err);
       sendErrorResponse(
@@ -126,6 +145,8 @@ export async function createServer(options = {}) {
   server.config = config;
   server.auth = auth;
   server.contentSync = contentSync;
+  server.localPublisher = localPublisher;
+  server.publishLocallyIfChosen = publishLocallyIfChosen;
   return server;
 }
 
@@ -165,6 +186,12 @@ if (isDirectExecution()) {
       console.log(`Entre deux souffles est ouvert sur ${url}`);
       // Au démarrage, ce qui aurait été écrit hors ligne part en ligne.
       server.contentSync?.schedule();
+      // Publication de secours : toutes les cinq minutes, un article programmé arrivé à son
+      // heure est mis en ligne (rien ne se passe si le site n'a pas changé).
+      const checkEvery = setInterval(() => {
+        server.publishLocallyIfChosen().catch(() => {});
+      }, 5 * 60 * 1000);
+      checkEvery.unref();
 
       const shutdown = () => {
         server.close(() => {

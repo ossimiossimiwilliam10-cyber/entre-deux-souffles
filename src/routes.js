@@ -18,6 +18,7 @@ import {
 } from './auth.js';
 import { exportStaticSite } from './exporter.js';
 import { formatSlot, nextFreeSlot } from './planning.js';
+import { readPublishingMode } from './publication-locale.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import { buildRssFeed } from './seo.js';
 import * as store from './store.js';
@@ -300,7 +301,7 @@ function detectRasterImage(buffer) {
   return null;
 }
 
-async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync }) {
+async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher }) {
   try {
     if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
       sendJson(req, res, 200, { ok: true });
@@ -400,12 +401,21 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
       }
     }
 
-    // Mise en ligne : où en est l'envoi du contenu, et ce que la publication en ligne a fait.
+    // Mise en ligne : où en est l'envoi du contenu, et ce que la publication (en ligne, ou de
+    // secours depuis cet ordinateur) a fait.
     if (pathname === '/api/admin/envoi') {
+      const describeLocal = async () => {
+        const mode = await readPublishingMode(config.localDir);
+        if (!localPublisher) {
+          return { mode };
+        }
+        return { mode, ...localPublisher.status(), derniere: await localPublisher.readRecord() };
+      };
       if (method === 'GET' || method === 'HEAD') {
         sendJson(req, res, 200, {
           envoi: contentSync ? contentSync.status() : { etat: 'inactive' },
           enLigne: contentSync ? await contentSync.readOnlineState() : null,
+          publicationLocale: await describeLocal(),
         });
         return;
       }
@@ -415,13 +425,19 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
         }
         try {
           await contentSync.syncNow();
+          if (localPublisher && (await readPublishingMode(config.localDir)) === 'ordinateur') {
+            await localPublisher.publishIfChanged();
+          }
         } catch {
-          // L'état garde le message d'échec, renvoyé ci-dessous.
+          // Les états gardent le message d'échec, renvoyé ci-dessous.
         }
         const envoi = contentSync.status();
-        sendJson(req, res, envoi.etat === 'erreur' ? 502 : 200, {
+        const publicationLocale = await describeLocal();
+        const failed = envoi.etat === 'erreur' || publicationLocale.etat === 'erreur';
+        sendJson(req, res, failed ? 502 : 200, {
           envoi,
           enLigne: await contentSync.readOnlineState(),
+          publicationLocale,
         });
         return;
       }
@@ -632,13 +648,13 @@ async function handleAccessForm(req, res, { pathname, auth }) {
   }));
 }
 
-export async function handleRequest(req, res, { config, url, auth, contentSync = null }) {
+export async function handleRequest(req, res, { config, url, auth, contentSync = null, localPublisher = null }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync });
+    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher });
     return;
   }
 
