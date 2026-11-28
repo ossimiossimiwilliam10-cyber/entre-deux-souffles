@@ -7,6 +7,8 @@
  */
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
 import { hasRealPublishedArticle, isSeededSampleArticle } from './samples.js';
+import { listedAccounts } from './comptes.js';
+import { DAY_LABELS, formatSlot, normalizeRhythm } from './planning.js';
 import { absoluteUrl, jsonLdScript, normalizePublicUrl } from './seo.js';
 
 /**
@@ -302,6 +304,7 @@ function renderLayout({
   const authorName = site.authorName || 'Ann-Princesse';
   const categories = Array.isArray(site.categories) ? site.categories : [];
   const hasFeed = Boolean(normalizePublicUrl(site.publicUrl));
+  const accounts = listedAccounts(site.reseaux);
 
   const socialMetaHtml = [
     `<meta property="og:site_name" content="${escapeHtml(blogTitle)}">`,
@@ -408,6 +411,7 @@ function renderLayout({
           <h2>${escapeHtml(blogTitle)}</h2>
           ${tagline ? `<p>${escapeHtml(tagline)}</p>` : ''}
           <p>Rédigé par ${escapeHtml(authorName)}. Ces pages partagent un vécu personnel et des repères accessibles : elles ne remplacent pas un avis médical.</p>
+          ${accounts.length > 0 ? `<p class="footer-follow"><span>Suivre le carnet :</span> ${accounts.map((account) => `<a href="${escapeHtml(account.url)}" rel="noopener noreferrer me">${escapeHtml(account.label)}</a>`).join(' · ')}</p>` : ''}
         </div>
         <div class="footer-col">
           <h2>Thématiques</h2>
@@ -1106,7 +1110,10 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
 
   const totalCount = allArticles.length;
   const publishedCount = allArticles.filter((a) => a && a.status === 'published').length;
-  const draftCount = totalCount - publishedCount;
+  const scheduledCount = allArticles.filter((a) => a && a.status === 'scheduled').length;
+  const draftCount = totalCount - publishedCount - scheduledCount;
+  const rhythm = normalizeRhythm(site.publication);
+  const social = site.reseaux && typeof site.reseaux === 'object' ? site.reseaux : {};
 
   const categoryOptionsHtml = categories
     .map((cat) => `<option value="${escapeHtml(cat.slug)}">${escapeHtml(cat.label)}</option>`)
@@ -1121,29 +1128,44 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
       const cat = findCategory(categories, art.category);
       const catLabel = cat ? cat.label : 'Carnet';
       const isPub = art.status === 'published';
-      const stateLabel = isPub ? 'Publié en ligne' : 'Brouillon';
-      const stateClass = isPub ? 'admin-badge--published' : 'admin-badge--brouillon';
+      const isScheduled = art.status === 'scheduled';
+      let stateKey = 'brouillon';
+      let stateLabel = 'Brouillon';
+      let stateClass = 'admin-badge--brouillon';
+      if (isPub) {
+        stateKey = 'published';
+        stateLabel = 'Publié en ligne';
+        stateClass = 'admin-badge--published';
+      } else if (isScheduled) {
+        stateKey = 'programme';
+        stateLabel = `Programmé · ${formatSlot(new Date(art.publishAt))}`;
+        stateClass = 'admin-badge--programme';
+      }
       const dateStr = formatFrenchDate(art.publishedAt || art.updatedAt || art.createdAt);
       const searchStr = [art.title, art.subtitle, art.excerpt, catLabel].filter(Boolean).join(' ');
+      const id = escapeHtml(art.id);
+      let statusActions = `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${id}">Publier</button>`;
+      if (isPub) {
+        statusActions = `<button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${id}">Dépublier</button>`;
+      } else if (isScheduled) {
+        statusActions = `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${id}">Publier maintenant</button>
+                  <button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${id}">Annuler la programmation</button>`;
+      }
 
-      return `<tr class="admin-article-row" data-article-row data-article-id="${escapeHtml(art.id)}" data-article-state="${isPub ? 'published' : 'brouillon'}" data-article-search="${escapeHtml(searchStr)}">
+      return `<tr class="admin-article-row" data-article-row data-article-id="${id}" data-article-state="${stateKey}" data-article-search="${escapeHtml(searchStr)}">
               <td class="admin-table__main">
                 <strong class="admin-article-row__title">${escapeHtml(art.title)}</strong>
                 ${art.subtitle ? `<span class="admin-article-row__sub">${escapeHtml(art.subtitle)}</span>` : ''}
                 <span class="admin-article-row__meta">${escapeHtml(catLabel)} · ${Number(art.readingTimeMinutes) || 1} min · ${escapeHtml(dateStr || 'Récemment')}</span>
               </td>
               <td class="admin-table__state">
-                <span class="admin-badge ${stateClass}">${stateLabel}</span>
+                <span class="admin-badge ${stateClass}">${escapeHtml(stateLabel)}</span>
               </td>
               <td class="admin-table__actions">
                 <div class="admin-row-actions">
-                  <button type="button" class="btn btn-secondary btn-sm" data-admin-action="edit" data-article-id="${escapeHtml(art.id)}">Modifier</button>
-                  ${
-                    isPub
-                      ? `<button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${escapeHtml(art.id)}">Dépublier</button>`
-                      : `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${escapeHtml(art.id)}">Publier</button>`
-                  }
-                  <button type="button" class="btn btn-danger btn-sm" data-admin-action="delete" data-article-id="${escapeHtml(art.id)}" data-article-title="${escapeHtml(art.title)}">Supprimer</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-admin-action="edit" data-article-id="${id}">Modifier</button>
+                  ${statusActions}
+                  <button type="button" class="btn btn-danger btn-sm" data-admin-action="delete" data-article-id="${id}" data-article-title="${escapeHtml(art.title)}">Supprimer</button>
                 </div>
               </td>
             </tr>`;
@@ -1190,6 +1212,10 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
       <strong class="admin-stat-card__value" id="stat-published-count" data-stat-published>${publishedCount}</strong>
     </article>
     <article class="admin-stat-card">
+      <span class="admin-stat-card__label">Programmés</span>
+      <strong class="admin-stat-card__value" id="stat-scheduled-count" data-stat-scheduled>${scheduledCount}</strong>
+    </article>
+    <article class="admin-stat-card">
       <span class="admin-stat-card__label">Brouillons en réserve</span>
       <strong class="admin-stat-card__value" id="stat-draft-count" data-stat-drafts>${draftCount}</strong>
     </article>
@@ -1215,6 +1241,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
       <div class="admin-toolbar__filter" role="group" aria-label="Filtrer par visibilité">
         <button type="button" class="btn btn-secondary btn-sm is-active" data-admin-state-filter="all">Tous les récits</button>
         <button type="button" class="btn btn-secondary btn-sm" data-admin-state-filter="published">Publiés</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-admin-state-filter="programme">Programmés</button>
         <button type="button" class="btn btn-secondary btn-sm" data-admin-state-filter="brouillon">Brouillons</button>
       </div>
     </div>
@@ -1338,6 +1365,21 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <button type="button" class="btn btn-primary" id="btn-save-article">Enregistrer les modifications</button>
         <button type="button" class="btn btn-primary" id="btn-publish-article">Publier l'article</button>
       </div>
+
+      <div class="admin-card-block admin-schedule-box">
+        <h3>Programmer la publication</h3>
+        <p class="admin-form__hint">L'article paraîtra tout seul à la date choisie (heure de Paris), même si cet ordinateur est éteint. Votre rythme : ${escapeHtml(rhythm.jours.map((d) => DAY_LABELS[d]).join(' et ') || 'aucun jour choisi')} à ${escapeHtml(rhythm.heure.replace(':', ' h '))}.</p>
+        <div class="admin-grid-2">
+          <div class="admin-field">
+            <label for="article-publish-at">Date et heure de publication</label>
+            <input id="article-publish-at" type="datetime-local" class="admin-input">
+          </div>
+          <div class="admin-editor-actions">
+            <button type="button" class="btn btn-secondary" id="btn-next-slot">Prochain créneau libre</button>
+            <button type="button" class="btn btn-primary" id="btn-schedule-article">Programmer la publication</button>
+          </div>
+        </div>
+      </div>
     </form>
 
     <div id="admin-preview-wrapper" class="admin-preview-wrapper" hidden>
@@ -1394,6 +1436,44 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
           <p class="admin-form__hint">Si vous la remplissez, elle apparaît dans les mentions légales et la page de confidentialité.</p>
         </div>
       </div>
+
+      <fieldset class="admin-fieldset">
+        <legend>Rythme de publication</legend>
+        <p class="admin-form__hint">Les jours et l'heure où paraissent vos articles programmés (heure de Paris). Le bouton « Prochain créneau libre » de l'atelier choisit le premier de ces créneaux où rien d'autre ne paraît : un article par jour au plus, pour un rythme régulier.</p>
+        <div class="admin-checks-row" role="group" aria-label="Jours de publication">
+          ${DAY_LABELS.slice(1).map((label, index) => `<label class="admin-check-label">
+            <input type="checkbox" data-rhythm-day="${index + 1}"${rhythm.jours.includes(index + 1) ? ' checked' : ''}>
+            <span>${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}</span>
+          </label>`).join('\n          ')}
+        </div>
+        <div class="admin-field">
+          <label for="settings-rhythm-time">Heure de parution</label>
+          <input id="settings-rhythm-time" type="time" class="admin-input" value="${escapeHtml(rhythm.heure)}">
+        </div>
+      </fieldset>
+
+      <fieldset class="admin-fieldset">
+        <legend>Comptes du carnet sur les réseaux</legend>
+        <p class="admin-form__hint">Collez l'adresse de chaque page, ou seulement le pseudo (par exemple @mon.carnet). Les comptes renseignés apparaissent en bas du blog, sous « Suivre le carnet », et recevront les annonces de vos articles dès qu'ils seront reliés.</p>
+        <div class="admin-grid-2">
+          <div class="admin-field">
+            <label for="settings-facebook">Page Facebook</label>
+            <input id="settings-facebook" type="text" class="admin-input" value="${escapeHtml(social.facebook?.adresse || '')}" placeholder="https://www.facebook.com/...">
+          </div>
+          <div class="admin-field">
+            <label for="settings-instagram">Compte Instagram</label>
+            <input id="settings-instagram" type="text" class="admin-input" value="${escapeHtml(social.instagram?.adresse || '')}" placeholder="@mon.carnet">
+          </div>
+          <div class="admin-field">
+            <label for="settings-tiktok">Compte TikTok</label>
+            <input id="settings-tiktok" type="text" class="admin-input" value="${escapeHtml(social.tiktok?.adresse || '')}" placeholder="@mon.carnet">
+          </div>
+        </div>
+        <label class="admin-check-label">
+          <input id="settings-review" type="checkbox"${social.relecture === false ? '' : ' checked'}>
+          <span>Je relis et je valide chaque annonce avant qu'elle parte</span>
+        </label>
+      </fieldset>
 
       <div class="admin-editor-actions">
         <button type="submit" class="btn btn-primary" id="btn-save-settings">Enregistrer les paramètres</button>

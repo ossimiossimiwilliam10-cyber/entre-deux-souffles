@@ -90,14 +90,44 @@
     const list = Array.isArray(articles) ? articles : [];
     const total = list.length;
     const pub = list.filter((a) => a && a.status === 'published').length;
-    const drafts = total - pub;
+    const scheduled = list.filter((a) => a && a.status === 'scheduled').length;
+    const drafts = total - pub - scheduled;
 
     const elTotal = document.getElementById('stat-total-count');
     const elPub = document.getElementById('stat-published-count');
+    const elScheduled = document.getElementById('stat-scheduled-count');
     const elDraft = document.getElementById('stat-draft-count');
     if (elTotal) elTotal.textContent = String(total);
     if (elPub) elPub.textContent = String(pub);
+    if (elScheduled) elScheduled.textContent = String(scheduled);
     if (elDraft) elDraft.textContent = String(drafts);
+  }
+
+  // « mardi 9 décembre à 18 h 00 », heure de Paris.
+  function formatSlotFr(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const day = new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long',
+    }).format(date);
+    const time = new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit',
+    }).format(date).replace(':', ' h ');
+    return `${day} à ${time}`;
+  }
+
+  // Valeur d'un champ « date et heure » (heure de l'appareil) vers une date complète, et retour.
+  function localInputToIso(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  }
+
+  function isoToLocalInput(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   function findCategoryLabel(slug) {
@@ -114,29 +144,44 @@
     tbody.innerHTML = list
       .map((art) => {
         const isPub = art.status === 'published';
+        const isScheduled = art.status === 'scheduled';
         const catLabel = findCategoryLabel(art.category);
-        const stateLabel = isPub ? 'Publié en ligne' : 'Brouillon';
-        const stateClass = isPub ? 'admin-badge--published' : 'admin-badge--brouillon';
+        let stateKey = 'brouillon';
+        let stateLabel = 'Brouillon';
+        let stateClass = 'admin-badge--brouillon';
+        if (isPub) {
+          stateKey = 'published';
+          stateLabel = 'Publié en ligne';
+          stateClass = 'admin-badge--published';
+        } else if (isScheduled) {
+          stateKey = 'programme';
+          stateLabel = `Programmé · ${formatSlotFr(art.publishAt)}`;
+          stateClass = 'admin-badge--programme';
+        }
         const searchStr = [art.title, art.subtitle, art.excerpt, catLabel].filter(Boolean).join(' ');
+        const id = escapeHtml(art.id);
+        let statusActions = `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${id}">Publier</button>`;
+        if (isPub) {
+          statusActions = `<button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${id}">Dépublier</button>`;
+        } else if (isScheduled) {
+          statusActions = `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${id}">Publier maintenant</button>
+              <button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${id}">Annuler la programmation</button>`;
+        }
 
-        return `<tr class="admin-article-row" data-article-row data-article-id="${escapeHtml(art.id)}" data-article-state="${isPub ? 'published' : 'brouillon'}" data-article-search="${escapeHtml(searchStr)}">
+        return `<tr class="admin-article-row" data-article-row data-article-id="${id}" data-article-state="${stateKey}" data-article-search="${escapeHtml(searchStr)}">
           <td class="admin-table__main">
             <strong class="admin-article-row__title">${escapeHtml(art.title)}</strong>
             ${art.subtitle ? `<span class="admin-article-row__sub">${escapeHtml(art.subtitle)}</span>` : ''}
             <span class="admin-article-row__meta">${escapeHtml(catLabel)} · ${Number(art.readingTimeMinutes) || 1} min</span>
           </td>
           <td class="admin-table__state">
-            <span class="admin-badge ${stateClass}">${stateLabel}</span>
+            <span class="admin-badge ${stateClass}">${escapeHtml(stateLabel)}</span>
           </td>
           <td class="admin-table__actions">
             <div class="admin-row-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-admin-action="edit" data-article-id="${escapeHtml(art.id)}">Modifier</button>
-              ${
-                isPub
-                  ? `<button type="button" class="btn btn-soft btn-sm" data-admin-action="unpublish" data-article-id="${escapeHtml(art.id)}">Dépublier</button>`
-                  : `<button type="button" class="btn btn-primary btn-sm" data-admin-action="publish" data-article-id="${escapeHtml(art.id)}">Publier</button>`
-              }
-              <button type="button" class="btn btn-danger btn-sm" data-admin-action="delete" data-article-id="${escapeHtml(art.id)}" data-article-title="${escapeHtml(art.title)}">Supprimer</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-admin-action="edit" data-article-id="${id}">Modifier</button>
+              ${statusActions}
+              <button type="button" class="btn btn-danger btn-sm" data-admin-action="delete" data-article-id="${id}" data-article-title="${escapeHtml(art.title)}">Supprimer</button>
             </div>
           </td>
         </tr>`;
@@ -295,6 +340,8 @@
     if (coverAlt) coverAlt.value = 'Illustration douce aux tons terracotta et papier';
     if (headingTitle) headingTitle.textContent = 'Composer un nouveau récit';
     if (previewWrap) previewWrap.hidden = true;
+    const publishAtInput = document.getElementById('article-publish-at');
+    if (publishAtInput) publishAtInput.value = '';
 
     if (blocksList) {
       blocksList.innerHTML = '';
@@ -304,8 +351,16 @@
   function populateEditorWithArticle(article) {
     if (!article) return;
     currentArticleId = article.id || '';
-    currentArticleVisibility = article.status === 'published' ? 'published' : 'draft';
+    currentArticleVisibility = ['published', 'scheduled'].includes(article.status) ? article.status : 'draft';
+    // Un article programmé dont l'heure est passée est publié : il se modifie comme tel.
+    if (article.status === 'scheduled' && Date.parse(article.publishAt || '') <= Date.now()) {
+      currentArticleVisibility = 'published';
+    }
     isDirty = false;
+    const publishAtInput = document.getElementById('article-publish-at');
+    if (publishAtInput) {
+      publishAtInput.value = article.status === 'scheduled' ? isoToLocalInput(article.publishAt) : '';
+    }
 
     const idInput = document.getElementById('article-id-input');
     const titleInput = document.getElementById('article-title-input');
@@ -472,6 +527,9 @@
       featured,
       cover,
       status: targetVisibility,
+      publishAt: targetVisibility === 'scheduled'
+        ? localInputToIso(document.getElementById('article-publish-at')?.value || '')
+        : undefined,
       blocks: collectEditorBlocks(),
     };
   }
@@ -522,6 +580,20 @@
     setVal('settings-about-title', site.aboutTitle);
     setVal('settings-public-url', site.publicUrl);
     setVal('settings-contact-email', site.contactEmail);
+
+    const rhythm = site.publication || {};
+    const days = Array.isArray(rhythm.jours) ? rhythm.jours : [];
+    document.querySelectorAll('[data-rhythm-day]').forEach((box) => {
+      box.checked = days.includes(Number(box.getAttribute('data-rhythm-day')));
+    });
+    setVal('settings-rhythm-time', rhythm.heure);
+
+    const social = site.reseaux || {};
+    setVal('settings-facebook', social.facebook && social.facebook.adresse);
+    setVal('settings-instagram', social.instagram && social.instagram.adresse);
+    setVal('settings-tiktok', social.tiktok && social.tiktok.adresse);
+    const review = document.getElementById('settings-review');
+    if (review) review.checked = social.relecture !== false;
   }
 
   function renderBackupsList(backups) {
@@ -573,11 +645,13 @@
 
     isDirty = false;
     await refreshAllData();
-    showToast(
-      targetVisibility === 'published'
-        ? 'Votre article est maintenant publié et visible sur le blog.'
-        : 'Votre article a bien été enregistré.'
-    );
+    let message = 'Votre article a bien été enregistré.';
+    if (targetVisibility === 'published') {
+      message = 'Votre article est maintenant publié et visible sur le blog.';
+    } else if (data.article && data.article.status === 'scheduled') {
+      message = `Votre article paraîtra ${formatSlotFr(data.article.publishAt)}.`;
+    }
+    showToast(message);
   }
 
   // Écouteurs d'onglets
@@ -840,6 +914,36 @@
     });
   }
 
+  // Programmation : prochain créneau libre du rythme, puis enregistrement programmé.
+  const nextSlotBtn = document.getElementById('btn-next-slot');
+  if (nextSlotBtn) {
+    nextSlotBtn.addEventListener('click', async () => {
+      const query = currentArticleId ? `?id=${encodeURIComponent(currentArticleId)}` : '';
+      const res = await fetch(`/api/admin/prochain-creneau${query}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.publishAt) {
+        showToast('Aucun créneau libre : choisissez au moins un jour dans « Rythme de publication ».', true);
+        return;
+      }
+      const input = document.getElementById('article-publish-at');
+      if (input) input.value = isoToLocalInput(data.publishAt);
+      isDirty = true;
+      showToast(`Prochain créneau libre : ${data.label}.`);
+    });
+  }
+
+  const scheduleBtn = document.getElementById('btn-schedule-article');
+  if (scheduleBtn) {
+    scheduleBtn.addEventListener('click', () => {
+      const value = document.getElementById('article-publish-at')?.value || '';
+      if (!localInputToIso(value)) {
+        showToast('Choisissez la date et l’heure de publication, ou cliquez sur « Prochain créneau libre ».', true);
+        return;
+      }
+      saveArticleFromEditor('scheduled');
+    });
+  }
+
   // Formulaire des réglages du blog
   const settingsForm = document.getElementById('admin-settings-form');
   if (settingsForm) {
@@ -855,6 +959,18 @@
         aboutTitle: document.getElementById('settings-about-title')?.value?.trim() || '',
         publicUrl: document.getElementById('settings-public-url')?.value?.trim() || '',
         contactEmail: document.getElementById('settings-contact-email')?.value?.trim() || '',
+        publication: {
+          jours: Array.from(document.querySelectorAll('[data-rhythm-day]'))
+            .filter((box) => box.checked)
+            .map((box) => Number(box.getAttribute('data-rhythm-day'))),
+          heure: document.getElementById('settings-rhythm-time')?.value || '',
+        },
+        reseaux: {
+          facebook: { adresse: document.getElementById('settings-facebook')?.value?.trim() || '' },
+          instagram: { adresse: document.getElementById('settings-instagram')?.value?.trim() || '' },
+          tiktok: { adresse: document.getElementById('settings-tiktok')?.value?.trim() || '' },
+          relecture: Boolean(document.getElementById('settings-review')?.checked),
+        },
       };
 
       const res = await fetch('/api/admin/site', {

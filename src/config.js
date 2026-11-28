@@ -71,9 +71,12 @@ export function loadConfig(overrides = {}, env = process.env) {
     : (sourceOverrides.PORT !== undefined ? sourceOverrides.PORT : sourceEnv.PORT);
   const port = parsePort(rawPort);
 
+  // Les vraies données de l'autrice vivent dans .donnees/, ignoré par git : le dépôt est public
+  // et ses brouillons ne doivent jamais s'y retrouver. Au premier démarrage, .donnees/ part des
+  // textes d'exemple de data/ (voir initStore).
   const dataDir = resolveOptionalPath(
     sourceOverrides.dataDir ?? sourceOverrides.BLOG_DATA_DIR ?? sourceEnv.BLOG_DATA_DIR,
-    path.join(projectRoot, 'data')
+    path.join(projectRoot, '.donnees')
   );
 
   const publicDir = resolveOptionalPath(

@@ -17,6 +17,7 @@ import {
   isSecureRequest,
 } from './auth.js';
 import { exportStaticSite } from './exporter.js';
+import { formatSlot, nextFreeSlot } from './planning.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import { buildRssFeed } from './seo.js';
 import * as store from './store.js';
@@ -365,7 +366,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
         const id = decodeSlugParam(rawId);
         if (method === 'PATCH') {
           const body = await readJsonBody(req, config.maxJsonBodyBytes);
-          const article = await store.setArticleStatus(id, body.status);
+          const article = await store.setArticleStatus(id, body.status, body.publishAt);
           sendJson(req, res, 200, { article });
           return;
         }
@@ -393,6 +394,21 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth 
           return;
         }
       }
+    }
+
+    if (pathname === '/api/admin/prochain-creneau' && (method === 'GET' || method === 'HEAD')) {
+      const [site, articles] = await Promise.all([store.getSite(), store.listArticles()]);
+      const slot = nextFreeSlot({
+        rhythm: site.publication,
+        articles,
+        now: new Date(),
+        excludeId: url.searchParams.get('id') || '',
+      });
+      sendJson(req, res, 200, {
+        publishAt: slot ? slot.toISOString() : null,
+        label: slot ? formatSlot(slot) : '',
+      });
+      return;
     }
 
     if (pathname === '/api/admin/preview' && method === 'POST') {

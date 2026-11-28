@@ -13,6 +13,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { loadConfig } from './config.js';
 import { computeReadingTime, safeResolvePath, sanitizeUrl, slugify } from './sanitize.js';
+import { normalizeSocialSettings } from './comptes.js';
+import { normalizeRhythm } from './planning.js';
 import { normalizePublicUrl } from './seo.js';
 
 const CONTACT_EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
@@ -26,7 +28,32 @@ export class StoreError extends Error {
 }
 
 const VALID_MOODS = new Set(['temoignage', 'vulgarisation', 'journal', 'espoir']);
-const VALID_STATUSES = new Set(['published', 'draft']);
+// « scheduled » : l'article est programmé (publishAt). Il devient publié tout seul à son heure,
+// sur le blog local comme sur le site en ligne (voir effectiveArticle).
+const VALID_STATUSES = new Set(['published', 'draft', 'scheduled']);
+
+function parsePublishAt(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) {
+    return null;
+  }
+  const time = Date.parse(raw.trim());
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/**
+ * L'article tel que les lectrices le voient à l'instant « now » : un article programmé dont
+ * l'heure est passée est publié, à la date prévue.
+ */
+export function effectiveArticle(article, now = Date.now()) {
+  if (!article || article.status !== 'scheduled') {
+    return article;
+  }
+  const due = Date.parse(article.publishAt || '');
+  if (Number.isNaN(due) || due > now) {
+    return article;
+  }
+  return { ...article, status: 'published', publishedAt: article.publishAt, wasScheduled: true };
+}
 const VALID_BLOCK_TYPES = new Set(['paragraph', 'heading', 'quote', 'callout', 'list', 'image']);
 const BACKUP_FILENAME_RE = /^backup-[a-zA-Z0-9._-]+\.json$/;
 
@@ -273,6 +300,9 @@ async function readSiteUnlocked(paths) {
   if (!Array.isArray(site.categories) || site.categories.length === 0) {
     site.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
   }
+  // Réglages ajoutés le 28/11/2026 : toujours complets, même pour un ancien fichier.
+  site.publication = normalizeRhythm(site.publication);
+  site.reseaux = normalizeSocialSettings({}, site.reseaux);
   return site;
 }
 
@@ -559,9 +589,23 @@ function normalizeArticlePayload(payload, site, existingArticles, existingArticl
   const now = new Date().toISOString();
   const createdAt = existingArticle ? existingArticle.createdAt : now;
   let publishedAt = null;
-  if (status === 'published') {
+  let publishAt = null;
+  if (status === 'scheduled') {
+    const rawPublishAt = payload.publishAt !== undefined
+      ? payload.publishAt
+      : (existingArticle ? existingArticle.publishAt : null);
+    publishAt = parsePublishAt(rawPublishAt);
+    if (!publishAt) {
+      throw new StoreError(400, 'Choisissez la date et l’heure de publication de cet article.');
+    }
+    publishedAt = publishAt;
+  } else if (status === 'published') {
     if (existingArticle && existingArticle.status === 'published' && existingArticle.publishedAt) {
       publishedAt = existingArticle.publishedAt;
+    } else if (existingArticle && existingArticle.status === 'scheduled' && existingArticle.publishAt
+      && Date.parse(existingArticle.publishAt) <= Date.now()) {
+      // Programmé puis arrivé à son heure : il garde sa date de publication prévue.
+      publishedAt = existingArticle.publishAt;
     } else {
       publishedAt = now;
     }
@@ -586,6 +630,7 @@ function normalizeArticlePayload(payload, site, existingArticles, existingArticl
     createdAt,
     updatedAt: now,
     publishedAt,
+    publishAt,
   };
 }
 
@@ -690,6 +735,16 @@ export async function updateSite(payload) {
       }
     }
 
+    const publication = payload.publication !== undefined
+      ? normalizeRhythm(payload.publication)
+      : normalizeRhythm(current.publication);
+
+    const reseaux = normalizeSocialSettings(
+      payload.reseaux,
+      current.reseaux,
+      (message) => new StoreError(400, message)
+    );
+
     const nextSite = {
       version: 1,
       blogTitle,
@@ -700,6 +755,8 @@ export async function updateSite(payload) {
       aboutTitle,
       publicUrl,
       contactEmail,
+      publication,
+      reseaux,
       aboutBlocks,
       categories: Array.isArray(current.categories) && current.categories.length > 0
         ? structuredClone(current.categories)
@@ -712,10 +769,10 @@ export async function updateSite(payload) {
   });
 }
 
-export async function listArticles({ status, category, query } = {}) {
+export async function listArticles({ status, category, query, now = Date.now() } = {}) {
   const paths = await ensureStoreReady();
   const doc = await readArticlesUnlocked(paths);
-  let results = doc.articles;
+  let results = doc.articles.map((article) => effectiveArticle(article, now));
 
   if (status && status !== 'all') {
     results = results.filter((a) => a.status === status);
@@ -750,7 +807,7 @@ export async function getArticleBySlug(slug) {
   const paths = await ensureStoreReady();
   const doc = await readArticlesUnlocked(paths);
   const found = doc.articles.find((a) => a.slug === slug);
-  return found ? structuredClone(found) : null;
+  return found ? structuredClone(effectiveArticle(found)) : null;
 }
 
 export async function createArticle(payload) {
@@ -794,7 +851,7 @@ export async function updateArticle(id, payload) {
   });
 }
 
-export async function setArticleStatus(id, status) {
+export async function setArticleStatus(id, status, publishAtInput = undefined) {
   const paths = await ensureStoreReady();
   const cleanStatus = typeof status === 'string' ? status.trim() : '';
   if (!VALID_STATUSES.has(cleanStatus)) {
@@ -814,9 +871,17 @@ export async function setArticleStatus(id, status) {
     const existing = doc.articles[index];
     const now = new Date().toISOString();
     let publishedAt = null;
-    if (cleanStatus === 'published') {
-      publishedAt = existing.status === 'published' && existing.publishedAt
-        ? existing.publishedAt
+    let publishAt = null;
+    if (cleanStatus === 'scheduled') {
+      publishAt = parsePublishAt(publishAtInput !== undefined ? publishAtInput : existing.publishAt);
+      if (!publishAt) {
+        throw new StoreError(400, 'Choisissez la date et l’heure de publication de cet article.');
+      }
+      publishedAt = publishAt;
+    } else if (cleanStatus === 'published') {
+      const current = effectiveArticle(existing);
+      publishedAt = current.status === 'published' && current.publishedAt
+        ? current.publishedAt
         : now;
     }
 
@@ -825,6 +890,7 @@ export async function setArticleStatus(id, status) {
       status: cleanStatus,
       updatedAt: now,
       publishedAt,
+      publishAt,
     };
 
     await createRollingBackupUnlocked(paths);

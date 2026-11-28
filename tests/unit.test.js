@@ -39,7 +39,9 @@ describe('config.js', () => {
     const cfg = getConfig({});
     assert.equal(cfg.port, 3000);
     assert.equal(cfg.host, '127.0.0.1');
-    assert.equal(cfg.dataDir, path.join(PROJECT_ROOT, 'data'));
+    // Les vraies données vivent hors du dépôt (public) ; data/ ne garde que les textes d'exemple.
+    assert.equal(cfg.dataDir, path.join(PROJECT_ROOT, '.donnees'));
+    assert.equal(cfg.localDir, path.join(PROJECT_ROOT, '.local'));
     assert.equal(cfg.exportDir, path.join(PROJECT_ROOT, 'export'));
     assert.equal(cfg.publicDir, path.join(PROJECT_ROOT, 'public'));
     assert.equal(cfg.maxUploadBytes, 5 * 1024 * 1024);

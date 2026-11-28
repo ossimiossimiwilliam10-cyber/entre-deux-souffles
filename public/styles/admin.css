@@ -528,3 +528,35 @@
     padding: 1rem;
   }
 }
+
+/* Programmation, rythme et comptes (28/11/2026) : couleurs prises dans la palette du carnet. */
+.admin-badge--programme {
+  background: #F1E3EA;
+  color: #5A2F3B;
+}
+
+.admin-schedule-box {
+  margin-top: 1.5rem;
+}
+
+.admin-schedule-box h3 {
+  margin: 0 0 0.35rem;
+}
+
+.admin-fieldset {
+  border: 1px solid var(--border-warm, #E3D9C8);
+  border-radius: 14px;
+  padding: 1rem 1.25rem 1.25rem;
+  margin: 0 0 1.25rem;
+}
+
+.admin-fieldset legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+.admin-fieldset .admin-checks-row[role="group"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
