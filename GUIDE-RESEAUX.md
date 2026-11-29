@@ -35,25 +35,31 @@ Ce qui part tout seul, et ce qui reste à la main :
 
 ### L'application Meta (une fois)
 
-1. Sur <https://developers.facebook.com>, crée un compte développeur avec ton compte Facebook.
-   Meta peut demander de vérifier un numéro de téléphone.
-2. **Créer une app**, avec le cas d'usage « Gérer les messages et le contenu sur Instagram ».
-   C'est l'API Instagram avec connexion Instagram, sans Page Facebook.
-3. Dans l'app : **Instagram** → **Configuration de l'API avec connexion Instagram**.
-4. Dans **Rôles** → **Testeurs Instagram**, ajoute le compte du carnet.
-5. Ann-Princesse accepte l'invitation dans Instagram : Paramètres → Applications et sites web →
-   Invitations de testeur.
-6. Reviens à la configuration de l'API, ajoute le compte et clique sur **Générer un jeton**.
-   Le jeton vaut 60 jours.
-7. Note le **numéro du compte Instagram** affiché à côté du compte. C'est l'identifiant de
-   l'utilisateur Instagram, un nombre.
+C'est Ann-Princesse qui s'en charge : le pas à pas illustré est dans l'Espace d'écriture, onglet
+**Aide & Mode d'emploi** → « Relier votre compte Instagram », et dans `Guide-Autrice.html`,
+section 8. Il suit la documentation de Meta « Créer une application Meta pour l'API Instagram »
+(mise à jour du 14 mai 2025), relue le 29/11/2026 :
+
+1. Sur <https://developers.facebook.com/apps>, connexion avec le compte Facebook, inscription
+   comme développeur la première fois (Meta peut demander un numéro de téléphone).
+2. **Créer une app** ; pas d'entreprise reliée pour l'instant.
+3. Cas d'usage **Autre**, puis type **Entreprise** (seul type qui accepte le produit Instagram).
+4. Nom et e-mail de contact.
+5. Produit **Instagram** → **Configurer** : la configuration de l'API avec connexion Instagram
+   s'ajoute toute seule. Pas de Page Facebook.
+6. **Instagram** → **Configuration de l'API avec connexion Instagram** → **Ajouter un compte**
+   (le compte doit être public), connexion avec le compte du carnet. Si Instagram montre une
+   invitation de testeur : Paramètres → Applications et sites web → Invitations de testeur.
+7. **Générer un jeton** à côté du compte. Le jeton vaut 60 jours.
 
 ### Relier le compte au blog
 
 1. Espace d'écriture → **Mon blog & Paramètres** → **Compte Instagram relié**.
-2. Colle le jeton, le numéro du compte et le pseudo, puis **Relier le compte**.
+2. Colle le jeton seul, puis **Relier le compte**. Le blog demande à Instagram de quel compte il
+   s'agit (`GET /me?fields=user_id,username`) et enregistre le numéro et le pseudo. Le réglage
+   de secours, replié sous le champ, permet de les saisir à la main si cette demande échoue.
 3. Le blog prolonge seul le jeton après 30 jours, s'il tourne au moins une fois dans ce délai.
-   Sinon, recommence à l'étape 6.
+   Sinon, recommence à l'étape 7.
 
 L'app peut rester en mode développement : elle n'agit que sur le compte testeur, ce qui suffit.
 Le passage en mode Live n'est utile que pour servir d'autres comptes ; il demande une

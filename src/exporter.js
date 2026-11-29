@@ -11,6 +11,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getConfig } from './config.js';
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
+import { isPagePersonalized } from './pages.js';
 import { hasRealPublishedArticle, isSeededSampleArticle } from './samples.js';
 import {
   basePathOf,
@@ -314,6 +315,10 @@ function collectSitemapEntries(site, publishedArticles) {
     ...realArticles
       .filter((article) => isSafeSlug(article.slug))
       .map((article) => ({ route: `/articles/${article.slug}`, lastmod: article.updatedAt || article.publishedAt })),
+    // Les pages « Comprendre », « Mon parcours » et « Associations » une fois écrites par l'autrice.
+    ...[['comprendre', '/comprendre'], ['parcours', '/a-propos'], ['associations', '/ressources']]
+      .filter(([key]) => isPagePersonalized(site, key))
+      .map(([, route]) => ({ route })),
     { route: '/mentions-legales' },
     { route: '/confidentialite' },
   ];
@@ -495,6 +500,12 @@ export async function exportStaticSite({
       );
       // GitHub Pages : servir les fichiers tels quels, sans transformation.
       fileCount += await writeExportPage(stagingDir, '.nojekyll', '');
+      // Adresse à soi (par exemple www.entredeuxsouffles.fr) : GitHub Pages la lit dans CNAME,
+      // et l'oublie si le fichier manque après un envoi. Les autres hébergeurs l'ignorent.
+      const host = new URL(cleanPublicUrl).hostname;
+      if (!basePath && !host.endsWith('.github.io')) {
+        fileCount += await writeExportPage(stagingDir, 'CNAME', `${host}\n`);
+      }
     }
 
     const categories = Array.isArray(site?.categories) ? site.categories : [];

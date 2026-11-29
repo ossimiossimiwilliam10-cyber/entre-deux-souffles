@@ -305,6 +305,52 @@ describe('diffusion.js : Instagram (API simulée)', () => {
 });
 
 describe('Espace d’écriture : accès aux annonces et aux clés', () => {
+  it('relie Instagram avec le seul jeton : le blog retrouve le compte, et refuse un jeton inconnu', async () => {
+    const { startServer } = await import('../server.js');
+    const root = await makeTempDir();
+    const goodToken = 'IGAA' + 'x'.repeat(60);
+    const asked = [];
+    const fakeInstagram = async (address, init = {}) => {
+      asked.push({ address: String(address), auth: init.headers && init.headers.authorization });
+      if (String(address).startsWith('https://graph.instagram.com/v27.0/me?fields=user_id,username')) {
+        return init.headers.authorization === `Bearer ${goodToken}`
+          ? Response.json({ user_id: '17841400000000001', username: 'entre.deux.souffles' })
+          : Response.json({ error: { message: 'Invalid OAuth access token' } }, { status: 400 });
+      }
+      return Response.json({ error: { message: 'inattendu' } }, { status: 400 });
+    };
+    const { server, url } = await startServer({
+      host: '127.0.0.1',
+      port: 0,
+      dataDir: path.join(root, 'data'),
+      exportDir: path.join(root, 'export'),
+      localDir: path.join(root, 'local'),
+      fetchImpl: fakeInstagram,
+    });
+    try {
+      const { token } = await server.auth.setInitialPassword('phrase de passe d essai', 'phrase de passe d essai');
+      const headers = { Cookie: `eds_session=${token}`, Origin: url, 'Content-Type': 'application/json' };
+      const put = (body) => fetch(`${url}/api/admin/cles/instagram`, { method: 'PUT', headers, body: JSON.stringify(body) });
+
+      const refused = await put({ jeton: 'IGAA' + 'y'.repeat(60) });
+      assert.equal(refused.status, 400);
+      assert.match((await refused.json()).error, /ne reconnaît pas ce jeton/);
+
+      const linked = await put({ jeton: goodToken, compteId: '', pseudo: '' });
+      assert.equal(linked.status, 200);
+      const text = await linked.text();
+      assert.equal(text.includes(goodToken), false, 'le jeton ne revient jamais');
+      assert.equal(JSON.parse(text).cles.instagram.presente, true);
+      assert.equal(JSON.parse(text).cles.instagram.compte, 'entre.deux.souffles');
+      assert.equal(asked.every((a) => !a.address.includes(goodToken)), true, 'le jeton passe dans l’en-tête, jamais dans l’adresse');
+
+      const saved = JSON.parse(await fs.readFile(path.join(root, 'local', 'instagram.json'), 'utf8'));
+      assert.equal(saved.compteId, '17841400000000001');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   it('enregistre une clé sans jamais la renvoyer, accepte les seules images JPEG et note les partages', async () => {
     const { startServer } = await import('../server.js');
     const root = await makeTempDir();

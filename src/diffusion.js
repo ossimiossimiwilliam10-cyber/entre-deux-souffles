@@ -43,6 +43,20 @@ async function graphRequest(fetchImpl, method, pathAndQuery, token, body) {
   return payload || {};
 }
 
+/**
+ * Le compte relié à un jeton : { compteId, pseudo }. Documentation « Get started » : GET /me avec
+ * fields=user_id,username. L'autrice n'a ainsi qu'à coller le jeton.
+ */
+export async function fetchInstagramIdentity(token, fetchImpl = fetch) {
+  const payload = await graphRequest(fetchImpl, 'GET', '/me?fields=user_id,username', token);
+  const data = Array.isArray(payload.data) ? payload.data[0] || {} : payload;
+  const compteId = String(data.user_id || data.id || '');
+  if (!/^\d{5,30}$/.test(compteId)) {
+    throw new DiffusionError('Instagram ne reconnaît pas ce jeton.');
+  }
+  return { compteId, pseudo: String(data.username || '') };
+}
+
 /** Publie un carrousel ; renvoie { id, url }. */
 export async function publishInstagramCarousel({ token, igUserId, imageUrls, caption, fetchImpl = fetch, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   if (!Array.isArray(imageUrls) || imageUrls.length < 2 || imageUrls.length > 20) {

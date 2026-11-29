@@ -16,6 +16,7 @@ import { computeReadingTime, safeResolvePath, sanitizeUrl, slugify } from './san
 import { applyAnnouncementPatch } from './annonces.js';
 import { normalizeSocialSettings } from './comptes.js';
 import { isSeededSampleArticle } from './samples.js';
+import { normalizePage, PAGE_KEYS } from './pages.js';
 import { normalizeRhythm } from './planning.js';
 import { normalizePublicUrl } from './seo.js';
 
@@ -762,11 +763,44 @@ export async function updateSite(payload) {
       publication,
       reseaux,
       aboutBlocks,
+      // Les pages modifiées depuis « Mes pages » se gardent telles quelles (updatePage).
+      ...(current.pages && typeof current.pages === 'object' ? { pages: structuredClone(current.pages) } : {}),
       categories: Array.isArray(current.categories) && current.categories.length > 0
         ? structuredClone(current.categories)
         : DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     };
 
+    await createRollingBackupUnlocked(paths);
+    await atomicWriteJson(paths.siteFile, nextSite);
+    return structuredClone(nextSite);
+  });
+}
+
+/**
+ * Enregistre la version de l'autrice d'une page (« parcours », « comprendre », « associations ») :
+ * la mention « texte d'exemple » disparaît de cette page. Pour « Mon parcours », le texte reste
+ * dans aboutBlocks (le titre et la présentation se règlent dans les paramètres).
+ */
+export async function updatePage(key, payload) {
+  const paths = await ensureStoreReady();
+  if (!PAGE_KEYS.includes(key)) {
+    throw new StoreError(404, 'Cette page n’existe pas.');
+  }
+  return withWriteLock(paths.dataDir, async () => {
+    const current = await readSiteUnlocked(paths);
+    const page = normalizePage(key, payload, {
+      normalizeBlocks,
+      makeError: (message) => new StoreError(400, message),
+    });
+    const pages = current.pages && typeof current.pages === 'object' ? { ...current.pages } : {};
+    const nextSite = { ...current };
+    if (key === 'parcours') {
+      nextSite.aboutBlocks = page.blocs;
+      pages.parcours = { personnalise: true };
+    } else {
+      pages[key] = page;
+    }
+    nextSite.pages = pages;
     await createRollingBackupUnlocked(paths);
     await atomicWriteJson(paths.siteFile, nextSite);
     return structuredClone(nextSite);

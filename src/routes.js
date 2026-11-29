@@ -17,6 +17,7 @@ import {
   isSecureRequest,
 } from './auth.js';
 import { exportStaticSite } from './exporter.js';
+import { describePagesForEditing } from './pages.js';
 import { formatSlot, nextFreeSlot } from './planning.js';
 import { readPublishingMode } from './publication-locale.js';
 import { handleAnnouncementApi } from './routes-annonces.js';
@@ -302,7 +303,7 @@ function detectRasterImage(buffer) {
   return null;
 }
 
-async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher }) {
+async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl }) {
   try {
     if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
       sendJson(req, res, 200, { ok: true });
@@ -336,6 +337,7 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
       config,
       helpers: { sendJson, readJsonBody, readRawBuffer },
       contentSync,
+      fetchImpl,
     })) {
       return;
     }
@@ -478,6 +480,20 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
       const site = await store.getSite();
       const html = renderArticlePreview(body, site);
       sendJson(req, res, 200, { html });
+      return;
+    }
+
+    // Pages « Mon parcours », « Comprendre » et « Associations » (src/pages.js).
+    if (pathname === '/api/admin/pages' && (method === 'GET' || method === 'HEAD')) {
+      sendJson(req, res, 200, { pages: describePagesForEditing(await store.getSite()) });
+      return;
+    }
+    const pageMatch = /^\/api\/admin\/pages\/(parcours|comprendre|associations)$/.exec(pathname);
+    if (pageMatch && method === 'PUT') {
+      const body = await readJsonBody(req, config.maxJsonBodyBytes);
+      const site = await store.updatePage(pageMatch[1], body);
+      contentSync?.schedule();
+      sendJson(req, res, 200, { pages: describePagesForEditing(site) });
       return;
     }
 
@@ -663,13 +679,13 @@ async function handleAccessForm(req, res, { pathname, auth }) {
   }));
 }
 
-export async function handleRequest(req, res, { config, url, auth, contentSync = null, localPublisher = null }) {
+export async function handleRequest(req, res, { config, url, auth, contentSync = null, localPublisher = null, fetchImpl }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher });
+    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl });
     return;
   }
 

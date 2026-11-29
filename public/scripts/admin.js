@@ -416,8 +416,8 @@
     window.setTimeout(() => loadAnnouncement(), 0);
   }
 
-  function collectEditorBlocks() {
-    const cards = document.querySelectorAll('#admin-blocks-list [data-block-card]');
+  // Lit les cartes de blocs d'un éditeur (articles ou pages) dans l'ordre affiché.
+  function readBlockCards(cards) {
     const blocks = [];
 
     cards.forEach((card) => {
@@ -472,6 +472,12 @@
         }
       }
     });
+
+    return blocks;
+  }
+
+  function collectEditorBlocks() {
+    const blocks = readBlockCards(document.querySelectorAll('#admin-blocks-list [data-block-card]'));
 
     if (blocks.length === 0) {
       const excerptVal = document.getElementById('article-excerpt-input')?.value?.trim() || '';
@@ -1708,6 +1714,258 @@
       showToast('Partage noté.');
     }
   });
+
+  // ===== Mes pages : « Mon parcours », « Comprendre », « Associations & repères » =====
+  let pagesState = null;
+  let pagesDirty = false;
+  const PAGE_LINKS = { parcours: '/a-propos', comprendre: '/comprendre', associations: '/ressources' };
+  const PAGE_BLOCK_BUTTONS = [
+    ['paragraph', '+ Paragraphe'],
+    ['heading', '+ Sous-titre'],
+    ['quote', '+ Citation'],
+    ['callout', '+ Encadré repère'],
+    ['list', '+ Liste à puces'],
+  ];
+  const ROW_KINDS = {
+    chiffres: {
+      add: 'Chiffre clé',
+      max: 4,
+      fields: [
+        { key: 'valeur', label: 'Chiffre ou formule courte', textarea: false },
+        { key: 'texte', label: 'Explication', textarea: true },
+      ],
+    },
+    gestes: {
+      add: 'Geste',
+      max: 12,
+      fields: [
+        { key: 'titre', label: 'Titre du geste', textarea: false },
+        { key: 'texte', label: 'Explication', textarea: true },
+      ],
+    },
+    reperes: {
+      add: 'Repère',
+      max: 12,
+      fields: [
+        { key: 'titre', label: 'Titre du repère', textarea: false },
+        { key: 'texte', label: 'Explication', textarea: true },
+      ],
+    },
+    associations: {
+      add: 'Association',
+      max: 12,
+      fields: [
+        { key: 'nom', label: 'Nom', textarea: false },
+        { key: 'description', label: 'Présentation', textarea: true },
+        { key: 'adresse', label: 'Adresse du site (https://...)', textarea: false },
+      ],
+    },
+  };
+
+  function pageRowHtml(kind, item = {}) {
+    const fields = ROW_KINDS[kind].fields.map((field) => (field.textarea
+      ? `<label class="admin-field">${escapeHtml(field.label)}
+          <textarea class="admin-textarea" rows="2" data-row-field="${field.key}">${escapeHtml(item[field.key] || '')}</textarea>
+        </label>`
+      : `<label class="admin-field">${escapeHtml(field.label)}
+          <input type="text" class="admin-input" data-row-field="${field.key}" value="${escapeHtml(item[field.key] || '')}">
+        </label>`)).join('');
+    return `<div class="admin-page-row" data-row="${kind}">${fields}
+      <button type="button" class="btn btn-soft btn-sm" data-remove-row>Retirer</button>
+    </div>`;
+  }
+
+  function pageRowsHtml(kind, items) {
+    return `<div class="admin-page-rows" data-rows="${kind}">${(Array.isArray(items) ? items : []).map((item) => pageRowHtml(kind, item)).join('')}</div>
+      <button type="button" class="btn btn-secondary btn-sm" data-add-row="${kind}">+ ${escapeHtml(ROW_KINDS[kind].add)}</button>`;
+  }
+
+  function pageTextField(id, label, value, { textarea = false } = {}) {
+    return textarea
+      ? `<label class="admin-field" for="${id}">${escapeHtml(label)}</label>
+        <textarea id="${id}" class="admin-textarea" rows="3">${escapeHtml(value || '')}</textarea>`
+      : `<label class="admin-field" for="${id}">${escapeHtml(label)}</label>
+        <input id="${id}" type="text" class="admin-input" value="${escapeHtml(value || '')}">`;
+  }
+
+  function pageBlocksHtml() {
+    return `<div id="page-blocks-list" class="admin-blocks-list"></div>
+      <div class="admin-add-blocks-bar" role="group" aria-label="Ajouter un bloc à la page">
+        ${PAGE_BLOCK_BUTTONS.map(([type, label]) => `<button type="button" class="btn btn-secondary btn-sm" data-page-add-block="${type}">${escapeHtml(label)}</button>`).join('')}
+      </div>`;
+  }
+
+  function renderPageFields(key) {
+    const box = document.getElementById('page-fields');
+    if (!box || !pagesState) return;
+    const page = pagesState[key] || {};
+    let html = '';
+    if (key === 'parcours') {
+      html = `<p class="admin-form__hint">Le titre de la page et votre présentation se règlent dans « Mon blog &amp; Paramètres ». Ici, le texte de la page.</p>
+        <h3>Texte de la page</h3>${pageBlocksHtml()}`;
+    } else if (key === 'comprendre') {
+      html = `${pageTextField('page-titre', 'Titre de la page', page.titre)}
+        ${pageTextField('page-chapo', 'Phrase d’introduction', page.chapo, { textarea: true })}
+        <h3>Chiffres clés (encadrés en haut de la page)</h3>${pageRowsHtml('chiffres', page.chiffres)}
+        <h3>Texte de la page</h3>${pageBlocksHtml()}
+        ${pageTextField('page-gestes-titre', 'Titre de la liste de gestes', page.gestesTitre)}
+        <h3>Gestes (cartes numérotées)</h3>${pageRowsHtml('gestes', page.gestes)}`;
+    } else {
+      html = `${pageTextField('page-titre', 'Titre de la page', page.titre)}
+        ${pageTextField('page-chapo', 'Phrase d’introduction', page.chapo, { textarea: true })}
+        ${pageTextField('page-associations-titre', 'Titre de la partie associations', page.associationsTitre)}
+        <h3>Associations (cartes)</h3>${pageRowsHtml('associations', page.associations)}
+        ${pageTextField('page-reperes-titre', 'Titre de la partie repères', page.reperesTitre)}
+        <h3>Repères (cartes numérotées)</h3>${pageRowsHtml('reperes', page.reperes)}`;
+    }
+    box.innerHTML = html;
+    const blocksList = document.getElementById('page-blocks-list');
+    if (blocksList) {
+      (Array.isArray(page.blocs) ? page.blocs : []).forEach((block) => blocksList.appendChild(createBlockCardElement(block)));
+    }
+    const etat = document.getElementById('page-etat');
+    if (etat) {
+      etat.textContent = page.personnalise
+        ? 'Votre version est enregistrée : la mention « texte d’exemple » n’apparaît plus sur cette page.'
+        : 'Texte d’exemple pour l’instant : enregistrez votre version pour retirer la mention.';
+    }
+    const voir = document.getElementById('page-voir');
+    if (voir) voir.setAttribute('href', PAGE_LINKS[key] || '/');
+    pagesDirty = false;
+  }
+
+  function collectPageRows(kind) {
+    return Array.from(document.querySelectorAll(`#page-fields [data-row="${kind}"]`)).map((row) => {
+      const item = {};
+      ROW_KINDS[kind].fields.forEach((field) => {
+        item[field.key] = (row.querySelector(`[data-row-field="${field.key}"]`)?.value || '').trim();
+      });
+      return item;
+    });
+  }
+
+  function pageValue(id) {
+    return (document.getElementById(id)?.value || '').trim();
+  }
+
+  function collectPage(key) {
+    const blocs = readBlockCards(document.querySelectorAll('#page-blocks-list [data-block-card]'));
+    if (key === 'parcours') return { blocs };
+    if (key === 'comprendre') {
+      return {
+        titre: pageValue('page-titre'),
+        chapo: pageValue('page-chapo'),
+        chiffres: collectPageRows('chiffres'),
+        blocs,
+        gestesTitre: pageValue('page-gestes-titre'),
+        gestes: collectPageRows('gestes'),
+      };
+    }
+    return {
+      titre: pageValue('page-titre'),
+      chapo: pageValue('page-chapo'),
+      associationsTitre: pageValue('page-associations-titre'),
+      associations: collectPageRows('associations'),
+      reperesTitre: pageValue('page-reperes-titre'),
+      reperes: collectPageRows('reperes'),
+    };
+  }
+
+  async function loadPages() {
+    const res = await fetch('/api/admin/pages');
+    if (!res.ok) return;
+    pagesState = (await res.json()).pages || null;
+    renderPageFields(document.getElementById('page-select')?.value || 'parcours');
+  }
+
+  document.getElementById('tab-btn-pages')?.addEventListener('click', () => {
+    if (!pagesState) loadPages();
+  });
+
+  const pageSelect = document.getElementById('page-select');
+  let shownPage = pageSelect ? pageSelect.value : 'parcours';
+  if (pageSelect) {
+    pageSelect.addEventListener('change', () => {
+      if (pagesDirty && !window.confirm('Vos changements sur cette page ne sont pas enregistrés. Changer de page quand même ?')) {
+        pageSelect.value = shownPage;
+        return;
+      }
+      shownPage = pageSelect.value;
+      renderPageFields(shownPage);
+    });
+  }
+
+  const pageFields = document.getElementById('page-fields');
+  if (pageFields) {
+    pageFields.addEventListener('input', () => {
+      pagesDirty = true;
+    });
+    pageFields.addEventListener('click', (event) => {
+      const addRow = event.target.closest('[data-add-row]');
+      if (addRow) {
+        const kind = addRow.getAttribute('data-add-row');
+        const rows = pageFields.querySelector(`[data-rows="${kind}"]`);
+        if (rows && rows.children.length < ROW_KINDS[kind].max) {
+          rows.insertAdjacentHTML('beforeend', pageRowHtml(kind, {}));
+          pagesDirty = true;
+        } else {
+          showToast(`Au plus ${ROW_KINDS[kind].max} éléments ici.`, true);
+        }
+        return;
+      }
+      const removeRow = event.target.closest('[data-remove-row]');
+      if (removeRow) {
+        removeRow.closest('[data-row]')?.remove();
+        pagesDirty = true;
+        return;
+      }
+      const addBlock = event.target.closest('[data-page-add-block]');
+      if (addBlock) {
+        const list = document.getElementById('page-blocks-list');
+        if (list) {
+          const card = createBlockCardElement({ type: addBlock.getAttribute('data-page-add-block') });
+          list.appendChild(card);
+          card.querySelector('input, textarea')?.focus();
+          pagesDirty = true;
+        }
+        return;
+      }
+      const card = event.target.closest('#page-blocks-list [data-block-card]');
+      if (!card) return;
+      if (event.target.closest('[data-block-remove]')) {
+        card.remove();
+        pagesDirty = true;
+      } else if (event.target.closest('[data-block-move="up"]') && card.previousElementSibling) {
+        card.parentNode.insertBefore(card, card.previousElementSibling);
+        pagesDirty = true;
+      } else if (event.target.closest('[data-block-move="down"]') && card.nextElementSibling) {
+        card.parentNode.insertBefore(card.nextElementSibling, card);
+        pagesDirty = true;
+      }
+    });
+  }
+
+  const pageForm = document.getElementById('admin-page-form');
+  if (pageForm) {
+    pageForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const key = document.getElementById('page-select')?.value || 'parcours';
+      const res = await fetch(`/api/admin/pages/${encodeURIComponent(key)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collectPage(key)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "La page n'a pas pu être enregistrée.", true);
+        return;
+      }
+      pagesState = data.pages || pagesState;
+      renderPageFields(key);
+      isDirty = false;
+      showToast('Page enregistrée : la mention « texte d’exemple » n’apparaît plus.');
+    });
+  }
 
   refreshAllData();
 })();

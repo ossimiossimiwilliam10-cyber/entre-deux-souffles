@@ -7,6 +7,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { groupShareStatus } from './annonces.js';
+import { fetchInstagramIdentity } from './diffusion.js';
 import { isSeededSampleArticle } from './samples.js';
 import { absoluteUrl } from './seo.js';
 import { DEFAULT_MONTHLY_CAP_DOLLARS, monthlyUsage, proposeAnnouncement, RedactionError } from './redaction.js';
@@ -50,7 +51,8 @@ async function describeAnnouncement(article, config) {
  * Traite les adresses des annonces et des clés. Renvoie true si la demande a été traitée.
  * helpers : { sendJson, readJsonBody, readRawBuffer } de routes.js.
  */
-export async function handleAnnouncementApi({ req, res, pathname, method, url, config, helpers, contentSync }) {
+export async function handleAnnouncementApi({ req, res, pathname, method, url, config, helpers, contentSync, fetchImpl }) {
+  const fetchFn = fetchImpl || fetch;
   const { sendJson, readJsonBody, readRawBuffer } = helpers;
 
   if (pathname === '/api/admin/cles' && (method === 'GET' || method === 'HEAD')) {
@@ -80,10 +82,23 @@ export async function handleAnnouncementApi({ req, res, pathname, method, url, c
         await writeSecret(config.localDir, 'redaction', { cle });
       } else {
         const jeton = typeof body.jeton === 'string' ? body.jeton.trim() : '';
-        const compteId = typeof body.compteId === 'string' ? body.compteId.trim() : '';
-        const pseudo = typeof body.pseudo === 'string' ? body.pseudo.trim().replace(/^@/, '').slice(0, 30) : '';
-        if (!looksLikeToken(jeton, { min: 40, max: 1000 }) || !/^\d{5,30}$/.test(compteId)) {
-          throw new store.StoreError(400, 'Le jeton ou le numéro du compte Instagram ne sont pas reconnus : suivez le guide de connexion.');
+        let compteId = typeof body.compteId === 'string' ? body.compteId.trim() : '';
+        let pseudo = typeof body.pseudo === 'string' ? body.pseudo.trim().replace(/^@/, '').slice(0, 30) : '';
+        if (!looksLikeToken(jeton, { min: 40, max: 1000 })) {
+          throw new store.StoreError(400, 'Ce jeton ne ressemble pas à un jeton Instagram : copiez-le entier, sans espace.');
+        }
+        if (!compteId) {
+          // Le plus simple pour l'autrice : seul le jeton est collé, Instagram dit de quel compte il s'agit.
+          try {
+            const identity = await fetchInstagramIdentity(jeton, fetchFn);
+            compteId = identity.compteId;
+            pseudo = pseudo || identity.pseudo;
+          } catch {
+            throw new store.StoreError(400, 'Instagram ne reconnaît pas ce jeton : générez-en un nouveau (étape 9 du tutoriel) et recollez-le.');
+          }
+        }
+        if (!/^\d{5,30}$/.test(compteId)) {
+          throw new store.StoreError(400, 'Le numéro du compte Instagram n’est pas reconnu.');
         }
         await writeSecret(config.localDir, 'instagram', { jeton, compteId, pseudo });
       }

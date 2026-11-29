@@ -145,7 +145,7 @@ export async function createServer(options = {}) {
         return;
       }
 
-      await handleRequest(req, res, { config, url, auth, contentSync, localPublisher });
+      await handleRequest(req, res, { config, url, auth, contentSync, localPublisher, fetchImpl: options.fetchImpl });
     } catch (err) {
       console.error('Erreur lors du traitement de la requête:', err);
       sendErrorResponse(

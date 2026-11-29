@@ -250,6 +250,7 @@ describe('exporter.js : site prêt pour GitHub Pages', () => {
     assert.equal(sitemap.includes('/comprendre/'), false);
     assert.ok((await fs.readFile(path.join(exportDir, 'robots.txt'), 'utf8')).includes(`Sitemap: ${PUBLIC_URL}/sitemap.xml`));
     await fs.access(path.join(exportDir, '.nojekyll'));
+    await assert.rejects(fs.access(path.join(exportDir, 'CNAME')), 'pas de CNAME sur l’adresse github.io');
     await fs.access(path.join(exportDir, 'favicon.svg'));
     await fs.access(path.join(exportDir, 'mentions-legales', 'index.html'));
     await fs.access(path.join(exportDir, 'confidentialite', 'index.html'));

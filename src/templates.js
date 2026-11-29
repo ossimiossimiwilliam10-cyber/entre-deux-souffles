@@ -8,6 +8,7 @@
 import { escapeHtml, formatInlineText, isSafeSlug, sanitizeUrl } from './sanitize.js';
 import { hasRealPublishedArticle, isSeededSampleArticle } from './samples.js';
 import { listedAccounts } from './comptes.js';
+import { isPagePersonalized, pageContent } from './pages.js';
 import { DAY_LABELS, formatSlot, normalizeRhythm } from './planning.js';
 import { absoluteUrl, jsonLdScript, normalizePublicUrl } from './seo.js';
 
@@ -823,73 +824,52 @@ function renderSingleArticlePage({ site, articles, article, shareUrl = '' }) {
 </div>`;
 }
 
-function renderComprendrePage() {
+function renderStepsList(items) {
+  const list = Array.isArray(items) ? items.filter((item) => item && (item.titre || item.texte)) : [];
+  if (list.length === 0) {
+    return '';
+  }
+  return `<ol class="gestures-list">
+${list.map((item) => `      <li class="gesture-item">
+        ${item.titre ? `<h3>${escapeHtml(item.titre)}</h3>` : ''}
+        ${item.texte ? `<p>${formatInlineText(item.texte)}</p>` : ''}
+      </li>`).join('\n')}
+    </ol>`;
+}
+
+function renderComprendrePage({ site = {} } = {}) {
+  const page = pageContent(site, 'comprendre');
+  const chiffres = Array.isArray(page.chiffres) ? page.chiffres.filter((c) => c && (c.valeur || c.texte)) : [];
+  const statsHtml = chiffres.length > 0
+    ? `<section class="stats-strip" aria-label="Chiffres clés">
+${chiffres.map((c) => `      <div class="stat-card">
+        <span class="stat-card__value">${escapeHtml(c.valeur)}</span>
+        <p class="stat-card__desc">${escapeHtml(c.texte)}</p>
+      </div>`).join('\n')}
+    </section>`
+    : '';
+  const gestes = renderStepsList(page.gestes);
   return `<div class="container">
   <header class="page-header">
     <p class="eyebrow">Vulgarisation &amp; repères fiables</p>
-    <h1>Comprendre l'endométriose sans jargon</h1>
-    <p class="lead">Des repères simples et fiables pour mettre des mots sur une maladie fréquente, chronique et encore trop souvent banalisée.</p>
+    <h1>${escapeHtml(page.titre)}</h1>
+    ${page.chapo ? `<p class="lead">${escapeHtml(page.chapo)}</p>` : ''}
   </header>
 
   <div class="reading-shell">
-    ${renderSamplePageNotice('Ce dossier de vulgarisation « Comprendre l’endométriose »')}
-    <section class="stats-strip" aria-label="Chiffres clés">
-      <div class="stat-card">
-        <span class="stat-card__value">1 femme sur 10</span>
-        <p class="stat-card__desc">Proportion estimée de femmes en âge de procréer touchées par l'endométriose.</p>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value">~7 ans</span>
-        <p class="stat-card__desc">Délai moyen constaté en France avant qu'un diagnostic ne soit posé.</p>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value">Des endométrioses</span>
-        <p class="stat-card__desc">Chaque parcours est singulier, et l'intensité des douleurs ne dépend pas toujours de la taille des lésions.</p>
-      </div>
-    </section>
+    ${isPagePersonalized(site, 'comprendre') ? '' : renderSamplePageNotice('Ce dossier de vulgarisation « Comprendre l’endométriose »')}
+    ${statsHtml}
 
     <div class="article-body">
-      <h2>Que se passe-t-il dans le corps ?</h2>
-      <p class="lead-dropcap">Chaque mois, la muqueuse qui tapisse l'intérieur de l'utérus — appelée endomètre — se prépare à une éventuelle grossesse puis s'évacue pendant les règles. Dans l'endométriose, des cellules semblables à cette muqueuse se développent en dehors de l'utérus : sur les ovaires, les ligaments du bassin, la paroi abdominale, parfois près de la vessie ou de l'intestin.</p>
-      <p>Sous l'effet des hormones du cycle, ces tissus réagissent et saignent localement sans pouvoir s'évacuer. L'organisme tente alors de nettoyer ce sang piégé, ce qui déclenche une réaction inflammatoire répétée mois après mois. Cette inflammation irrite les tissus et les nerfs voisins, et peut laisser des adhérences fibreuses qui tirent au moindre mouvement.</p>
-
-      <h2>Pourquoi ce n'est pas « juste des règles douloureuses »</h2>
-      <p>Une douleur qui empêche de travailler, d'étudier, de dormir ou de marcher normalement n'est jamais anodine. La maladie déborde très souvent la semaine des règles : douleurs pendant l'ovulation, fatigue inflammatoire profonde, courbatures et irradiations dans le bas du dos ou les jambes, troubles digestifs ou urinaires liés au cycle, douleurs lors des rapports profonds, et hypersensibilité du système nerveux après des mois d'alertes non soulagées.</p>
-
-      <aside class="article-callout">
-        <h3>Un repère essentiel</h3>
-        <p>Des douleurs répétées qui obligent à renoncer à sa journée méritent toujours d'être explorées avec sérieux. Même si un premier examen est rassurant, l'écoute attentive par un professionnel formé à l'endométriose reste primordiale.</p>
-      </aside>
-
-      <h2>Pour l'entourage : 5 gestes concrets pour aider vraiment</h2>
+      ${renderBlocks(page.blocs, { dropCapFirstParagraph: true })}
+      ${gestes && page.gestesTitre ? `<h2>${escapeHtml(page.gestesTitre)}</h2>` : ''}
     </div>
 
-    <ol class="gestures-list">
-      <li class="gesture-item">
-        <h3>1. Croire sa parole sans minimiser ni comparer</h3>
-        <p>Éviter les remarques comme « moi aussi mes règles me font mal parfois » ou « tu es sûre que ce n'est pas le stress ? ». Reconnaître que la douleur est réelle allège déjà une part du poids moral.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>2. Proposer une aide précise plutôt qu'une formule vague</h3>
-        <p>Au lieu de « dis-moi si tu as besoin », proposer concrètement : « Je passe déposer des courses ce soir ? » ou « Tu veux que je m'occupe de ce trajet ? ».</p>
-      </li>
-      <li class="gesture-item">
-        <h3>3. Accueillir les annulations de dernière minute sans rancune</h3>
-        <p>Répondre avec douceur (« Prends soin de toi, on reporte sans souci ») retire une immense culpabilité.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>4. S'informer par soi-même</h3>
-        <p>Lire quelques repères fiables pour lui éviter d'avoir à expliquer sa maladie de zéro à chaque nouvelle crise.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>5. Adapter les moments partagés à l'énergie du jour</h3>
-        <p>Privilégier un moment calme à la maison, une courte promenade ou un appel doux quand une longue sortie demande trop d'effort.</p>
-      </li>
-    </ol>
+    ${gestes}
 
     <div class="opening__actions" style="margin-top: 2rem;">
       <a class="btn btn-primary" href="/themes/comprendre-endometriose">Lire les carnets de vulgarisation</a>
-      <a class="btn btn-secondary" href="/ressources">Voir les ressources et associations</a>
+      <a class="btn btn-secondary" href="/ressources">Voir les associations et repères</a>
     </div>
   </div>
 </div>`;
@@ -908,7 +888,7 @@ function renderAboutPage({ site }) {
   </header>
 
   <div class="reading-shell">
-    ${renderSamplePageNotice('Le contenu de cette page « Mon parcours »')}
+    ${isPagePersonalized(site, 'parcours') ? '' : renderSamplePageNotice('Le contenu de cette page « Mon parcours »')}
     <section class="author-card" aria-label="Présentation de l'autrice">
       <p class="author-card__name">${escapeHtml(authorName)}</p>
       <p class="author-card__role">${escapeHtml(authorRole)}</p>
@@ -927,57 +907,51 @@ function renderAboutPage({ site }) {
 </div>`;
 }
 
-function renderResourcesPage() {
+function renderResourcesPage({ site = {} } = {}) {
+  const page = pageContent(site, 'associations');
+  const assos = Array.isArray(page.associations) ? page.associations.filter((a) => a && (a.nom || a.description)) : [];
+  const cardsHtml = assos.map((asso) => {
+    let link = '';
+    if (asso.adresse) {
+      let host = asso.adresse;
+      try {
+        host = new URL(asso.adresse).hostname.replace(/^www\./, '');
+      } catch {
+        host = asso.adresse;
+      }
+      link = `<p><a href="${escapeHtml(asso.adresse)}" rel="noopener noreferrer">Consulter ${escapeHtml(host)}</a></p>`;
+    }
+    return `      <article class="resource-card">
+        ${asso.nom ? `<h3>${escapeHtml(asso.nom)}</h3>` : ''}
+        ${asso.description ? `<p>${formatInlineText(asso.description)}</p>` : ''}
+        ${link}
+      </article>`;
+  }).join('\n');
+  const reperes = renderStepsList(page.reperes);
   return `<div class="container">
   <header class="page-header">
     <p class="eyebrow">Associations &amp; accompagnement</p>
-    <h1>Associations et repères utiles autour de l'endométriose</h1>
-    <p class="lead">Des pistes d'information fiables, des associations de patientes et des conseils pratiques pour préparer vos rendez-vous médicaux.</p>
+    <h1>${escapeHtml(page.titre)}</h1>
+    ${page.chapo ? `<p class="lead">${escapeHtml(page.chapo)}</p>` : ''}
   </header>
 
-  ${renderSamplePageNotice('Cette page « Associations & repères »')}
+  ${isPagePersonalized(site, 'associations') ? '' : renderSamplePageNotice('Cette page « Associations & repères »')}
 
-  <section class="section-block" aria-labelledby="assoc-heading">
+  ${assos.length > 0 ? `<section class="section-block" aria-labelledby="assoc-heading">
     <div class="section-heading">
-      <h2 id="assoc-heading">Associations et information fiable sur l'endométriose</h2>
+      <h2 id="assoc-heading">${escapeHtml(page.associationsTitre || 'Associations')}</h2>
     </div>
     <div class="resources-grid">
-      <article class="resource-card">
-        <h3>EndoFrance</h3>
-        <p>Association française de lutte contre l'endométriose animée par des patientes expertes : fiches médicales relues, groupes de parole et actions locales.</p>
-        <p><a href="https://www.endofrance.org" rel="noopener noreferrer">Consulter endofrance.org</a></p>
-      </article>
-      <article class="resource-card">
-        <h3>EndoMind</h3>
-        <p>Association engagée pour la sensibilisation du grand public, le soutien aux personnes concernées et le financement de la recherche.</p>
-        <p><a href="https://www.endomind.org" rel="noopener noreferrer">Consulter endomind.org</a></p>
-      </article>
+${cardsHtml}
     </div>
-  </section>
+  </section>` : ''}
 
   ${BOTANICAL_DIVIDER_HTML}
 
-  <section class="reading-shell" aria-labelledby="prep-heading">
-    <h2 id="prep-heading">Repères doux pour préparer votre parcours de soin</h2>
-    <ol class="gestures-list">
-      <li class="gesture-item">
-        <h3>Tenir un petit carnet de symptômes sur 2 à 3 cycles</h3>
-        <p>Noter les dates, l'intensité de la douleur (de 1 à 10), les signes digestifs, urinaires ou musculaires, et ce qui empêche de dormir ou de travailler.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>Préparer deux ou trois questions avant la consultation</h3>
-        <p>Les écrire sur un papier aide à garder le fil même les jours de grande fatigue.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>Se faire accompagner si besoin</h3>
-        <p>Venir avec un proche de confiance permet parfois de mieux retenir les explications et de se sentir soutenue.</p>
-      </li>
-      <li class="gesture-item">
-        <h3>Oser demander un second avis</h3>
-        <p>Si vos douleurs restent banalisées ou sans réponse, consulter un professionnel formé ou s'orienter vers une filière régionale endométriose est tout à fait légitime.</p>
-      </li>
-    </ol>
-  </section>
+  ${reperes ? `<section class="reading-shell" aria-labelledby="prep-heading">
+    <h2 id="prep-heading">${escapeHtml(page.reperesTitre || 'Repères')}</h2>
+    ${reperes}
+  </section>` : ''}
 </div>`;
 }
 
@@ -1258,6 +1232,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
   <div class="admin-tabs" role="tablist" aria-label="Rubriques de l'espace d'écriture">
     <button type="button" role="tab" aria-selected="true" class="admin-tab is-active" id="tab-btn-articles" data-admin-tab="articles">Mes articles</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-editor" data-admin-tab="editor">Atelier d'écriture</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-pages" data-admin-tab="pages">Mes pages</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-settings" data-admin-tab="settings">Mon blog &amp; Paramètres</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-export" data-admin-tab="export">Mise en ligne &amp; Sauvegarde</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-help" data-admin-tab="help">Aide &amp; Mode d'emploi</button>
@@ -1450,6 +1425,30 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     </div>
   </section>
 
+  <!-- Onglet : Mes pages -->
+  <section class="admin-panel" id="panel-pages" data-admin-panel="pages" aria-labelledby="tab-btn-pages" hidden>
+    <div class="admin-card-block">
+      <h2>Mes pages</h2>
+      <p class="admin-form__hint">Les pages du blog qui ne sont pas des articles. Tant que vous n'avez pas enregistré votre version d'une page, elle porte la mention « texte d'exemple » et les moteurs de recherche ne la voient pas. La mise en page reste la même : vous changez seulement les textes.</p>
+      <div class="admin-field">
+        <label for="page-select">Page à modifier</label>
+        <select id="page-select" class="admin-select">
+          <option value="parcours">Mon parcours</option>
+          <option value="comprendre">Comprendre l'endométriose</option>
+          <option value="associations">Associations &amp; repères</option>
+        </select>
+      </div>
+      <p id="page-etat" class="admin-form__hint" role="status" aria-live="polite"></p>
+      <form id="admin-page-form" class="admin-form">
+        <div id="page-fields"></div>
+        <div class="admin-editor-actions">
+          <a class="btn btn-secondary" id="page-voir" href="/a-propos" target="_blank" rel="noopener noreferrer">Voir la page</a>
+          <button type="submit" class="btn btn-primary" id="btn-save-page">Enregistrer la page</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <!-- Onglet 3 : Mon blog & Paramètres -->
   <section class="admin-panel" id="panel-settings" data-admin-panel="settings" aria-labelledby="tab-btn-settings" hidden>
     <form id="admin-settings-form" class="admin-form">
@@ -1570,17 +1569,20 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <p class="admin-form__hint" id="key-instagram-status">Recherche du compte…</p>
         <label class="admin-field" for="key-instagram-token">Jeton d'accès Instagram</label>
         <input id="key-instagram-token" type="password" class="admin-input" autocomplete="off" spellcheck="false">
-        <div class="admin-grid-2">
-          <div class="admin-field">
-            <label for="key-instagram-id">Numéro du compte Instagram</label>
-            <input id="key-instagram-id" type="text" class="admin-input" inputmode="numeric" autocomplete="off">
+        <p class="admin-form__hint">Collez seulement le jeton : le blog retrouve tout seul votre compte. Pour obtenir le jeton, suivez le tutoriel « Relier votre compte Instagram » de l'onglet « Aide &amp; Mode d'emploi ». Tant qu'aucun compte n'est relié, les annonces se jouent en mode essai : rien ne part.</p>
+        <details class="admin-details">
+          <summary>Réglage de secours (si le blog ne retrouve pas le compte)</summary>
+          <div class="admin-grid-2">
+            <div class="admin-field">
+              <label for="key-instagram-id">Numéro du compte Instagram</label>
+              <input id="key-instagram-id" type="text" class="admin-input" inputmode="numeric" autocomplete="off">
+            </div>
+            <div class="admin-field">
+              <label for="key-instagram-pseudo">Pseudo du compte (sans @)</label>
+              <input id="key-instagram-pseudo" type="text" class="admin-input" autocomplete="off">
+            </div>
           </div>
-          <div class="admin-field">
-            <label for="key-instagram-pseudo">Pseudo du compte (sans @)</label>
-            <input id="key-instagram-pseudo" type="text" class="admin-input" autocomplete="off">
-          </div>
-        </div>
-        <p class="admin-form__hint">Le jeton et le numéro s'obtiennent en suivant le guide « GUIDE-RESEAUX » du dossier du blog. Tant qu'aucun compte n'est relié, les annonces se jouent en mode essai : rien ne part.</p>
+        </details>
         <div class="admin-editor-actions">
           <button type="submit" class="btn btn-primary">Relier le compte</button>
           <button type="button" class="btn btn-soft" id="btn-key-instagram-delete">Délier le compte</button>
@@ -1664,10 +1666,69 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
           <p>Vous pouvez choisir de mettre un récit à la une sur la page d'accueil et le classer dans la thématique qui lui correspond le mieux.</p>
         </li>
         <li class="gesture-item">
-          <h3>4. Exporter et sauvegarder en un clic</h3>
-          <p>Dans l'onglet <strong>Exporter &amp; Sauvegarde</strong>, cliquez sur <strong>Exporter le site</strong> pour préparer votre site public, ou restaurez à tout moment une sauvegarde précédente en cas d'erreur.</p>
+          <h3>4. Mettre en ligne et sauvegarder</h3>
+          <p>Vos articles publiés ou programmés partent tout seuls vers le blog en ligne. L'onglet <strong>Mise en ligne &amp; Sauvegarde</strong> montre où en est l'envoi, et permet de restaurer à tout moment une version précédente en cas d'erreur.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>5. Programmer et annoncer</h3>
+          <p>En bas de l'atelier, programmez la parution d'un article, puis préparez son annonce sur les réseaux : les textes proposés automatiquement sont à relire, rien ne part sans votre validation.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>6. Modifier vos pages</h3>
+          <p>L'onglet <strong>Mes pages</strong> permet d'écrire votre version de « Mon parcours », « Comprendre l'endométriose » et « Associations &amp; repères ». Une fois enregistrée, la mention « texte d'exemple » disparaît.</p>
         </li>
       </ol>
+    </div>
+
+    <div class="admin-card-block" id="tutoriel-instagram">
+      <h2>Relier votre compte Instagram (une seule fois, environ dix minutes)</h2>
+      <p>Une fois votre compte relié, chaque annonce validée part toute seule sur Instagram quand l'article paraît. À faire sur un ordinateur.</p>
+      <div class="tip-box">
+        <strong>Avant de commencer :</strong> le compte Instagram du carnet doit être un <strong>compte professionnel</strong> de type « Créateur » (dans Instagram : Paramètres › Type de compte et outils › Passer à un compte professionnel) et rester <strong>public</strong>. Mettez aussi l'adresse du blog dans sa bio : vos légendes disent « lien dans la bio ».
+      </div>
+      <ol class="gestures-list">
+        <li class="gesture-item">
+          <h3>1. Ouvrir l'espace des développeurs de Meta</h3>
+          <p>Allez sur <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener noreferrer">developers.facebook.com/apps</a> et connectez-vous avec votre compte Facebook. La première fois, Meta vous demande de vous inscrire (« Get Started ») et parfois de confirmer votre numéro de téléphone.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>2. Créer une application</h3>
+          <p>Cliquez sur <strong>Créer une app</strong> (« Create App »), en haut à droite. Si Meta propose de relier une entreprise, choisissez de ne pas le faire pour l'instant, puis <strong>Suivant</strong>.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>3. Choisir « Autre », puis « Entreprise »</h3>
+          <p>Comme cas d'usage, choisissez <strong>Autre</strong> (« Other »), puis <strong>Suivant</strong>. Comme type d'application, choisissez <strong>Entreprise</strong> (« Business »), puis <strong>Suivant</strong>.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>4. Nommer l'application</h3>
+          <p>Nom : par exemple « Entre deux souffles ». Indiquez votre adresse e-mail, puis validez. Vous arrivez sur le tableau de bord de l'application.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>5. Ajouter Instagram</h3>
+          <p>Dans la liste des produits, trouvez <strong>Instagram</strong> et cliquez sur <strong>Configurer</strong> (« Set up »).</p>
+        </li>
+        <li class="gesture-item">
+          <h3>6. Ajouter votre compte Instagram</h3>
+          <p>Dans le menu de gauche : <strong>Instagram › Configuration de l'API avec connexion Instagram</strong> (« API setup with Instagram business login »). Cliquez sur <strong>Ajouter un compte</strong> (« Add account ») et connectez-vous avec le compte Instagram du carnet.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>7. Accepter l'invitation, si Instagram la montre</h3>
+          <p>Si Instagram parle d'une invitation de testeur : dans Instagram, Paramètres › Applications et sites web › Invitations de testeur, puis acceptez.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>8. Générer le jeton</h3>
+          <p>De retour sur la page de l'étape 6, cliquez sur <strong>Générer un jeton</strong> (« Generate token ») à côté de votre compte. Reconnectez-vous si Instagram le demande.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>9. Copier le jeton</h3>
+          <p>Un long texte s'affiche : c'est le jeton. Copiez-le en entier. Ne le donnez à personne d'autre : il permet de publier sur votre compte.</p>
+        </li>
+        <li class="gesture-item">
+          <h3>10. Le coller dans l'Espace d'écriture</h3>
+          <p>Onglet <strong>Mon blog &amp; Paramètres</strong> › <strong>Compte Instagram relié</strong> : collez le jeton, puis cliquez sur <strong>Relier le compte</strong>. Le blog retrouve tout seul votre compte et affiche son nom. C'est fini : le jeton se prolonge tout seul.</p>
+        </li>
+      </ol>
+      <p class="admin-form__hint">Meta change parfois l'intitulé de ses écrans. Les mots à chercher restent « Instagram », « API setup » et « Generate token ». En cas de doute, demandez à William.</p>
     </div>
   </section>
 
@@ -1900,22 +1961,22 @@ export function renderPage(pageSpec = {}) {
       pageTitle = `Comprendre l'endométriose — ${blogTitle}`;
       description = "Comprendre les mécanismes de l'endométriose sans jargon médical.";
       activeNav = 'comprendre';
-      noindex = true;
-      bodyHtml = renderComprendrePage();
+      noindex = !hasRealContent || !isPagePersonalized(site, 'comprendre');
+      bodyHtml = renderComprendrePage({ site });
       break;
     case 'about':
       pageTitle = `${site.aboutTitle || 'Mon parcours'} — ${blogTitle}`;
       description = site.authorBio || description;
       activeNav = 'about';
-      noindex = true;
+      noindex = !hasRealContent || !isPagePersonalized(site, 'parcours');
       bodyHtml = renderAboutPage({ site });
       break;
     case 'resources':
       pageTitle = `Associations & repères — ${blogTitle}`;
       description = "Associations de patientes, informations fiables et repères pour préparer ses rendez-vous médicaux autour de l'endométriose.";
       activeNav = 'resources';
-      noindex = true;
-      bodyHtml = renderResourcesPage();
+      noindex = !hasRealContent || !isPagePersonalized(site, 'associations');
+      bodyHtml = renderResourcesPage({ site });
       break;
     case 'mentions-legales':
       pageTitle = `Mentions légales — ${blogTitle}`;

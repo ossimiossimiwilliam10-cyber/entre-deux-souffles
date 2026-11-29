@@ -643,3 +643,34 @@
   border-radius: 12px;
   padding: 0.75rem 1rem;
 }
+
+/* Mes pages (29/11/2026) : éléments répétables des pages. */
+.admin-page-rows {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.admin-page-row {
+  border: 1px solid var(--border-warm, #E3D9C8);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card, #FCF9F3);
+}
+
+#panel-pages h3 {
+  margin: 1.4rem 0 0.5rem;
+}
+
+.admin-details {
+  margin: 0.5rem 0 1rem;
+}
+
+.admin-details summary {
+  cursor: pointer;
+  color: var(--ink-secondary, #594E47);
+}
+
+#tutoriel-instagram .tip-box {
+  margin-bottom: 1rem;
+}
