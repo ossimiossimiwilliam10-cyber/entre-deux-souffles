@@ -153,7 +153,7 @@ describe('redaction.js : proposition automatique (service simulé)', () => {
       { type: 'list', items: ['un', 'deux'] },
     ],
   };
-  const site = { blogTitle: 'Entre deux souffles', authorName: 'Ann-Princesse', categories: [{ slug: 'manque-de-repit', label: 'Le manque de répit' }] };
+  const site = { blogTitle: 'Entre deux souffles', authorName: 'Anne Princesse', categories: [{ slug: 'manque-de-repit', label: 'Le manque de répit' }] };
 
   it('donne au service tout l’article et les règles de fidélité', () => {
     const { system, user } = buildPrompt(article, site);

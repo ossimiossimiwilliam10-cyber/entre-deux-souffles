@@ -50,11 +50,11 @@ if errorlevel 1 (
 :server_ready
 echo.
 echo ======================================================================
-echo   ENTRE DEUX SOUFFLES - CREATION DU LIEN WEB PUBLIC POUR ANN-PRINCESSE
+echo   ENTRE DEUX SOUFFLES - CREATION DU LIEN WEB PUBLIC POUR ANNE PRINCESSE
 echo ======================================================================
 echo.
 echo Un lien securise (https://....lhr.life) va s'afficher ci-dessous.
-echo Copiez ce lien et envoyez-le sur WhatsApp a Ann-Princesse : elle pourra
+echo Copiez ce lien et envoyez-le sur WhatsApp a Anne Princesse : elle pourra
 echo ouvrir directement le blog et son Espace d'ecriture depuis Strasbourg.
 echo L'Espace d'ecriture lui demandera son mot de passe.
 echo (Gardez cette fenetre ouverte pendant qu'elle consulte le site).

@@ -222,6 +222,11 @@
     return canvas;
   }
 
+  // « de » élidé devant une voyelle ou un h : « Un carnet d’Anne Princesse ».
+  function deNom(name) {
+    return /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i.test(name) ? `d’${name}` : `de ${name}`;
+  }
+
   function previewCard(img, { title, blogTitle, authorName }) {
     const { canvas, ctx } = newCanvas(PREVIEW);
     ctx.fillStyle = COLORS.paper;
@@ -243,7 +248,7 @@
     drawLines(ctx, fitted.lines, 64, 190 + fitted.size, fitted.size, 1.18);
     ctx.fillStyle = COLORS.inkSoft;
     ctx.font = `26px ${SANS}`;
-    ctx.fillText(`Un carnet de ${authorName}`, 64, PREVIEW.h - 64);
+    ctx.fillText(`Un carnet ${deNom(authorName)}`, 64, PREVIEW.h - 64);
     return canvas;
   }
 
@@ -272,7 +277,7 @@
         canvas: ideaSlide({ titre: idea.titre, texte: idea.texte, blogTitle, page: `${index + 2}/${total}` }),
       })),
       { nom: `diapo-${total}`, role: 'diapositive', canvas: finalSlide({ blogTitle, tagline: site && site.tagline, page: `${total}/${total}` }) },
-      { nom: 'apercu', role: 'apercu', canvas: previewCard(img, { title: article.title, blogTitle, authorName: (site && site.authorName) || 'Ann-Princesse' }) },
+      { nom: 'apercu', role: 'apercu', canvas: previewCard(img, { title: article.title, blogTitle, authorName: (site && site.authorName) || 'Anne Princesse' }) },
     ];
     const out = [];
     for (const item of canvases) {

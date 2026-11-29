@@ -26,10 +26,15 @@ const STATIC_CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join('; ');
 
-function renderSamplePageNotice(contextLabel) {
+/** « de » devant le nom de l'autrice, élidé devant une voyelle ou un h : « Mot d'Anne Princesse », « Mot de Claire ». */
+function deNom(name) {
+  return /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i.test(name) ? `d'${name}` : `de ${name}`;
+}
+
+function renderSamplePageNotice(contextLabel, authorName) {
   return `<aside class="sample-notice" aria-label="Note de maquette">
   <div class="sample-notice__badge">Contenu rédigé uniquement en guise d'exemple</div>
-  <div class="sample-notice__text">${escapeHtml(contextLabel)} a été rédigé uniquement à titre d'exemple pour illustrer le rendu visuel et la mise en page dans le design. Ann-Princesse pourra librement modifier, remplacer ou supprimer ce contenu selon ses propres idées.</div>
+  <div class="sample-notice__text">${escapeHtml(contextLabel)} a été rédigé uniquement à titre d'exemple pour illustrer le rendu visuel et la mise en page dans le design. ${escapeHtml(authorName || 'Anne Princesse')} pourra librement modifier, remplacer ou supprimer ce contenu selon ses propres idées.</div>
 </aside>`;
 }
 
@@ -302,7 +307,7 @@ function renderLayout({
 }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
   const tagline = site.tagline || '';
-  const authorName = site.authorName || 'Ann-Princesse';
+  const authorName = site.authorName || 'Anne Princesse';
   const categories = Array.isArray(site.categories) ? site.categories : [];
   const hasFeed = Boolean(normalizePublicUrl(site.publicUrl));
   const accounts = listedAccounts(site.reseaux);
@@ -737,7 +742,7 @@ function renderSingleArticlePage({ site, articles, article, shareUrl = '' }) {
 
   const authorNoteHtml = article.authorNote
     ? `<aside class="author-note-card" aria-label="Mot de l'autrice">
-  <p class="author-note-card__label">Mot de ${escapeHtml(site.authorName || 'Ann-Princesse')}</p>
+  <p class="author-note-card__label">Mot ${escapeHtml(deNom(site.authorName || 'Anne Princesse'))}</p>
   <p>${formatInlineText(article.authorNote, { lineBreaks: true })}</p>
 </aside>`
     : '';
@@ -791,7 +796,7 @@ function renderSingleArticlePage({ site, articles, article, shareUrl = '' }) {
       </div>
     </section>
 
-    ${isSeededSampleArticle(article) ? renderSamplePageNotice('Cet article complet') : ''}
+    ${isSeededSampleArticle(article) ? renderSamplePageNotice('Cet article complet', site.authorName) : ''}
 
     ${sensitiveWarningHtml}
 
@@ -857,7 +862,7 @@ ${chiffres.map((c) => `      <div class="stat-card">
   </header>
 
   <div class="reading-shell">
-    ${isPagePersonalized(site, 'comprendre') ? '' : renderSamplePageNotice('Ce dossier de vulgarisation « Comprendre l’endométriose »')}
+    ${isPagePersonalized(site, 'comprendre') ? '' : renderSamplePageNotice('Ce dossier de vulgarisation « Comprendre l’endométriose »', site.authorName)}
     ${statsHtml}
 
     <div class="article-body">
@@ -876,7 +881,7 @@ ${chiffres.map((c) => `      <div class="stat-card">
 }
 
 function renderAboutPage({ site }) {
-  const authorName = site.authorName || 'Ann-Princesse';
+  const authorName = site.authorName || 'Anne Princesse';
   const authorRole = site.authorRole || 'Autrice du carnet';
   const authorBio = site.authorBio || '';
   const aboutTitle = site.aboutTitle || 'Pourquoi ce carnet existe';
@@ -888,7 +893,7 @@ function renderAboutPage({ site }) {
   </header>
 
   <div class="reading-shell">
-    ${isPagePersonalized(site, 'parcours') ? '' : renderSamplePageNotice('Le contenu de cette page « Mon parcours »')}
+    ${isPagePersonalized(site, 'parcours') ? '' : renderSamplePageNotice('Le contenu de cette page « Mon parcours »', site.authorName)}
     <section class="author-card" aria-label="Présentation de l'autrice">
       <p class="author-card__name">${escapeHtml(authorName)}</p>
       <p class="author-card__role">${escapeHtml(authorRole)}</p>
@@ -935,7 +940,7 @@ function renderResourcesPage({ site = {} } = {}) {
     ${page.chapo ? `<p class="lead">${escapeHtml(page.chapo)}</p>` : ''}
   </header>
 
-  ${isPagePersonalized(site, 'associations') ? '' : renderSamplePageNotice('Cette page « Associations & repères »')}
+  ${isPagePersonalized(site, 'associations') ? '' : renderSamplePageNotice('Cette page « Associations & repères »', site.authorName)}
 
   ${assos.length > 0 ? `<section class="section-block" aria-labelledby="assoc-heading">
     <div class="section-heading">
@@ -991,7 +996,7 @@ function renderContactLine(site, prefix) {
 
 function renderLegalNoticePage({ site }) {
   const blogTitle = site.blogTitle || 'Entre deux souffles';
-  const authorName = site.authorName || 'Ann-Princesse';
+  const authorName = site.authorName || 'Anne Princesse';
   return `<div class="container">
   <header class="page-header">
     <p class="eyebrow">Informations légales</p>
@@ -1948,7 +1953,7 @@ export function renderPage(pageSpec = {}) {
           inLanguage: 'fr-FR',
           mainEntityOfPage: canonicalUrl,
           url: canonicalUrl,
-          author: { '@type': 'Person', name: site.authorName || 'Ann-Princesse' },
+          author: { '@type': 'Person', name: site.authorName || 'Anne Princesse' },
           articleSection: category ? category.label : undefined,
           keywords: tags.length > 0 ? tags.join(', ') : undefined,
           image: ogImage && ogImage.url ? [ogImage.url] : undefined,

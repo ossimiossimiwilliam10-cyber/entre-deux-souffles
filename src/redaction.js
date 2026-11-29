@@ -75,12 +75,17 @@ function blockToText(block) {
   }
 }
 
+/** « de » élidé devant une voyelle ou un h : « le carnet personnel d’Anne Princesse ». */
+function deNom(name) {
+  return /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i.test(name) ? `d’${name}` : `de ${name}`;
+}
+
 export function buildPrompt(article, site = {}) {
-  const author = site.authorName || 'Ann-Princesse';
+  const author = site.authorName || 'Anne Princesse';
   const categories = Array.isArray(site.categories) ? site.categories : [];
   const category = categories.find((cat) => cat && cat.slug === article.category);
   const system = [
-    `Tu prépares l'annonce d'un article sur les réseaux sociaux. Le blog « ${site.blogTitle || 'Entre deux souffles'} » est le carnet personnel de ${author}, une femme atteinte d'endométriose : il explique la maladie sans jargon et raconte son vécu.`,
+    `Tu prépares l'annonce d'un article sur les réseaux sociaux. Le blog « ${site.blogTitle || 'Entre deux souffles'} » est le carnet personnel ${deNom(author)}, une femme atteinte d'endométriose : il explique la maladie sans jargon et raconte son vécu.`,
     '',
     'Règles :',
     '1. Fidélité. N’utilise que ce qui est dans l’article : aucun fait, chiffre, conseil médical ou promesse en plus. Reprends au plus près ses propres phrases ; tu peux les raccourcir, jamais en changer le sens.',

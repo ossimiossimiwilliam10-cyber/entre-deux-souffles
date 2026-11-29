@@ -105,7 +105,7 @@ function createDefaultSite() {
     version: 1,
     blogTitle: 'Entre deux souffles',
     tagline: "Récits, repères et éclairages sur l'endométriose, pour comprendre et avancer sans s'effacer.",
-    authorName: 'Ann-Princesse',
+    authorName: 'Anne Princesse',
     authorRole: 'Autrice du carnet',
     authorBio: "Ce carnet rassemble des mots simples pour raconter le quotidien avec l'endométriose, expliquer la maladie et rappeler qu'aucune douleur ne mérite le silence.",
     aboutTitle: 'Pourquoi ce carnet existe',

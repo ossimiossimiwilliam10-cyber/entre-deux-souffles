@@ -2,7 +2,7 @@
   "version": 1,
   "blogTitle": "Entre deux souffles",
   "tagline": "Carnet d'endométriose : comprendre la maladie sans jargon, dire l'indicible et apprendre à vivre avec.",
-  "authorName": "Ann-Princesse",
+  "authorName": "Anne Princesse",
   "authorRole": "Autrice du carnet, concernée par l'endométriose",
   "authorBio": "[Présentation rédigée à titre d'exemple pour illustrer la mise en page] Diagnostiquée après sept années de questions sans réponse, je tiens ce carnet pour poser des mots simples sur le quotidien avec l'endométriose, partager des repères fiables et rappeler qu'aucune douleur ne mérite le silence.",
   "aboutTitle": "Pourquoi ce carnet existe",
@@ -13,7 +13,7 @@
       "id": "about-0",
       "type": "callout",
       "title": "Contenu rédigé uniquement en guise d'exemple (Maquette)",
-      "text": "Ce texte de présentation a été rédigé uniquement à titre d'exemple afin d'illustrer le rendu visuel de cette page dans le design. Ann-Princesse pourra librement le modifier ou le remplacer par ses propres mots depuis l'Espace d'écriture."
+      "text": "Ce texte de présentation a été rédigé uniquement à titre d'exemple afin d'illustrer le rendu visuel de cette page dans le design. Anne Princesse pourra librement le modifier ou le remplacer par ses propres mots depuis l'Espace d'écriture."
     },
     {
       "id": "about-1",
@@ -34,7 +34,7 @@
       "id": "about-4",
       "type": "quote",
       "text": "Nommer la douleur ne la fait pas disparaître, mais cela lui retire immédiatement sa solitude.",
-      "attribution": "Ann-Princesse"
+      "attribution": "Anne Princesse"
     },
     {
       "id": "about-5",

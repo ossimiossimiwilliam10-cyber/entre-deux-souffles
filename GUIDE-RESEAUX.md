@@ -27,7 +27,7 @@ Ce qui part tout seul, et ce qui reste à la main :
 
 ### Le compte
 
-1. Ann-Princesse crée le compte Instagram du carnet, ou en choisit un existant.
+1. Anne Princesse crée le compte Instagram du carnet, ou en choisit un existant.
 2. Elle le passe en **compte professionnel** de type « Créateur » : Paramètres → Type de compte
    et outils → Passer à un compte professionnel.
 3. Dans sa bio, elle met le lien du blog : <https://ossimiossimiwilliam10-cyber.github.io/entre-deux-souffles/>.
@@ -35,7 +35,7 @@ Ce qui part tout seul, et ce qui reste à la main :
 
 ### L'application Meta (une fois)
 
-C'est Ann-Princesse qui s'en charge : le pas à pas illustré est dans l'Espace d'écriture, onglet
+C'est Anne Princesse qui s'en charge : le pas à pas illustré est dans l'Espace d'écriture, onglet
 **Aide & Mode d'emploi** → « Relier votre compte Instagram », et dans `Guide-Autrice.html`,
 section 8. Il suit la documentation de Meta « Créer une application Meta pour l'API Instagram »
 (mise à jour du 14 mai 2025), relue le 29/11/2026 :
@@ -78,7 +78,7 @@ vérification d'entreprise.
 
 ## 3. TikTok (assisté)
 
-1. Ann-Princesse crée le compte TikTok du carnet.
+1. Anne Princesse crée le compte TikTok du carnet.
 2. Pour chaque annonce validée, l'atelier propose les images à enregistrer, la légende à copier et
    le bouton « Ouvrir TikTok ».
 3. Elle crée une publication photo, colle la légende et publie.
@@ -90,7 +90,7 @@ possible plus tard.
 
 ## 4. Groupes Facebook (assisté)
 
-1. Ann-Princesse rejoint elle-même les groupes, avec son compte. Elle répond aux questions
+1. Anne Princesse rejoint elle-même les groupes, avec son compte. Elle répond aux questions
    d'entrée et lit les règles.
 2. Dans **Mon blog & Paramètres** → **Groupes Facebook où partager**, ajoute chaque groupe :
    - son nom et son adresse (`https://www.facebook.com/groups/...`) ;
@@ -124,4 +124,4 @@ Pour l'instant, le blog est mis en ligne depuis ce PC (`.local/publication.json`
    gh workflow run publication.yml
    ```
 
-Les annonces Instagram restent envoyées depuis ce PC, à partir des données d'Ann-Princesse.
+Les annonces Instagram restent envoyées depuis ce PC, à partir des données d'Anne Princesse.
