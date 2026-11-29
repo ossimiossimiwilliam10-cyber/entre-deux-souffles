@@ -21,6 +21,7 @@ import { describePagesForEditing } from './pages.js';
 import { formatSlot, nextFreeSlot } from './planning.js';
 import { readPublishingMode } from './publication-locale.js';
 import { handleAnnouncementApi } from './routes-annonces.js';
+import { handleVoiceApi } from './routes-voix.js';
 import { isSafeSlug, safeResolvePath, slugify } from './sanitize.js';
 import { buildRssFeed } from './seo.js';
 import * as store from './store.js';
@@ -67,6 +68,8 @@ const MIME_TYPES = Object.freeze({
   '.txt': 'text/plain; charset=utf-8',
   '.ico': 'image/x-icon',
 });
+
+const ADMIN_PERMISSIONS_POLICY = 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()';
 
 function buildSecurityHeaders(extraHeaders = {}) {
   return {
@@ -303,7 +306,7 @@ function detectRasterImage(buffer) {
   return null;
 }
 
-async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl }) {
+async function handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl, voice }) {
   try {
     if ((method === 'GET' || method === 'HEAD') && pathname === '/api/health') {
       sendJson(req, res, 200, { ok: true });
@@ -337,6 +340,21 @@ async function handleApiRequest(req, res, { config, url, pathname, method, auth,
       config,
       helpers: { sendJson, readJsonBody, readRawBuffer },
       contentSync,
+      fetchImpl,
+    })) {
+      return;
+    }
+
+    // « À voix haute » : enregistrements et clé du service qui écrit les paroles (src/routes-voix.js).
+    if (await handleVoiceApi({
+      req,
+      res,
+      pathname,
+      method,
+      url,
+      config,
+      helpers: { sendJson, readJsonBody, readRawBuffer },
+      voice,
       fetchImpl,
     })) {
       return;
@@ -679,13 +697,13 @@ async function handleAccessForm(req, res, { pathname, auth }) {
   }));
 }
 
-export async function handleRequest(req, res, { config, url, auth, contentSync = null, localPublisher = null, fetchImpl }) {
+export async function handleRequest(req, res, { config, url, auth, contentSync = null, localPublisher = null, fetchImpl, voice = null }) {
   const rawPathname = url?.pathname || '/';
   const pathname = normalizePathname(rawPathname);
   const method = (req.method || 'GET').toUpperCase();
 
   if (pathname.startsWith('/api/')) {
-    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl });
+    await handleApiRequest(req, res, { config, url, pathname, method, auth, contentSync, localPublisher, fetchImpl, voice });
     return;
   }
 
@@ -764,7 +782,8 @@ export async function handleRequest(req, res, { config, url, auth, contentSync =
     const html = renderAdminPage
       ? renderAdminPage({ site, articles: allArticles, backups })
       : renderAdminPlaceholder(site);
-    sendHtml(req, res, 200, html);
+    // Le micro n'est permis que sur l'Espace d'écriture, pour « À voix haute ».
+    sendHtml(req, res, 200, html, { 'Permissions-Policy': ADMIN_PERMISSIONS_POLICY });
     return;
   }
 

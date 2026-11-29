@@ -67,8 +67,9 @@ const LOCAL_DIRS = ['.donnees', '.contenu', '.local', '.site-en-ligne'];
 const DEFAULT_IGNORED_DIRS = new Set(['node_modules', '.git', 'backups', 'export', ...LOCAL_DIRS]);
 
 /**
- * Exception unique à la règle R4, accordée par William le 28/11/2026 : le fichier qui appelle le
- * service de rédaction automatique doit écrire son adresse et le nom du modèle. Chemin relatif
+ * Exception unique à la règle R4, accordée par William le 28/11/2026 et étendue le 29/11 à la
+ * transcription du mode vocal : le fichier qui appelle ces services automatiques doit écrire leur
+ * adresse et le nom de leurs modèles. Chemin relatif
  * à la racine du projet. « strict: true » la retire (pour vérifier qu'elle reste seule).
  */
 export const R4_ALLOWED_FILES = Object.freeze(['src/redaction.js']);

@@ -11,6 +11,8 @@ import path from 'node:path';
 const FILES = {
   redaction: 'redaction.json',
   instagram: 'instagram.json',
+  // Service qui écrit les enregistrements « À voix haute » : numéro de compte et clé.
+  transcription: 'transcription.json',
 };
 
 function fileOf(localDir, name) {
@@ -49,8 +51,13 @@ export async function deleteSecret(localDir, name) {
 export async function secretsStatus(localDir) {
   const redaction = await readSecret(localDir, 'redaction');
   const instagram = await readSecret(localDir, 'instagram');
+  const transcription = await readSecret(localDir, 'transcription');
   return {
     redaction: { presente: Boolean(redaction && redaction.cle), ajouteLe: redaction ? redaction.ajouteLe || null : null },
+    transcription: {
+      presente: Boolean(transcription && transcription.compte && transcription.jeton),
+      ajouteLe: transcription ? transcription.ajouteLe || null : null,
+    },
     instagram: {
       presente: Boolean(instagram && instagram.jeton && instagram.compteId),
       ajouteLe: instagram ? instagram.ajouteLe || null : null,

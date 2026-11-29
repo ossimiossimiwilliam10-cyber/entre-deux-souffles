@@ -348,6 +348,7 @@
     if (blocksList) {
       blocksList.innerHTML = '';
     }
+    document.dispatchEvent(new CustomEvent('eds:article-ouvert', { detail: { id: '' } }));
   }
 
   function populateEditorWithArticle(article) {
@@ -414,6 +415,8 @@
     }
     // L'annonce sur les réseaux de cet article (définie plus bas, appelée après le chargement).
     window.setTimeout(() => loadAnnouncement(), 0);
+    // « À voix haute » (admin-voix.js) montre ce qu'elle a dit, si l'article vient d'un enregistrement.
+    document.dispatchEvent(new CustomEvent('eds:article-ouvert', { detail: { id: currentArticleId } }));
   }
 
   // Lit les cartes de blocs d'un éditeur (articles ou pages) dans l'ordre affiché.
@@ -698,6 +701,24 @@
       });
       applyArticleListFilter();
     });
+  });
+
+  // « À voix haute » (admin-voix.js) : ouvrir le brouillon tiré d'un enregistrement, ou rafraîchir
+  // la liste quand un brouillon vient d'être créé.
+  document.addEventListener('eds:ouvrir-article', async (event) => {
+    const id = event.detail && event.detail.id;
+    if (!id) return;
+    const res = await fetch(`/api/admin/articles/${encodeURIComponent(id)}`);
+    if (!res.ok) {
+      showToast('Ce brouillon est introuvable : il a peut-être été supprimé.', true);
+      return;
+    }
+    const data = await res.json();
+    populateEditorWithArticle(data.article);
+    switchTab('editor', { skipGuard: true });
+  });
+  document.addEventListener('eds:articles-changes', () => {
+    refreshAllData();
   });
 
   // Actions sur les lignes d'articles (Modifier, Publier, Dépublier, Supprimer)

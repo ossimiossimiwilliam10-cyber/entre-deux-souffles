@@ -19,6 +19,7 @@ import { initStore } from './src/store.js';
 import { runInstagramDiffusion } from './src/diffusion.js';
 import { createLocalPublisher, readPublishingMode } from './src/publication-locale.js';
 import { createContentSync } from './src/synchro.js';
+import { createVoiceService } from './src/voix.js';
 
 function isDirectExecution() {
   if (!process.argv[1]) {
@@ -119,6 +120,15 @@ export async function createServer(options = {}) {
     });
   }
 
+  // « À voix haute » : ce qui était en cours reprend au lancement (src/voix.js).
+  const voice = createVoiceService({
+    dataDir: config.dataDir,
+    localDir: config.localDir,
+    store,
+    fetchImpl: options.fetchImpl || fetch,
+  });
+  await voice.start();
+
   const server = http.createServer(async (req, res) => {
     let url;
     try {
@@ -145,7 +155,7 @@ export async function createServer(options = {}) {
         return;
       }
 
-      await handleRequest(req, res, { config, url, auth, contentSync, localPublisher, fetchImpl: options.fetchImpl });
+      await handleRequest(req, res, { config, url, auth, contentSync, localPublisher, fetchImpl: options.fetchImpl, voice });
     } catch (err) {
       console.error('Erreur lors du traitement de la requête:', err);
       sendErrorResponse(
@@ -158,7 +168,9 @@ export async function createServer(options = {}) {
     }
   });
 
+  server.on('close', () => voice.stop());
   server.config = config;
+  server.voice = voice;
   server.auth = auth;
   server.contentSync = contentSync;
   server.localPublisher = localPublisher;

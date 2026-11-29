@@ -1236,6 +1236,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
 
   <div class="admin-tabs" role="tablist" aria-label="Rubriques de l'espace d'écriture">
     <button type="button" role="tab" aria-selected="true" class="admin-tab is-active" id="tab-btn-articles" data-admin-tab="articles">Mes articles</button>
+    <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-voix" data-admin-tab="voix">À voix haute</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-editor" data-admin-tab="editor">Atelier d'écriture</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-pages" data-admin-tab="pages">Mes pages</button>
     <button type="button" role="tab" aria-selected="false" class="admin-tab" id="tab-btn-settings" data-admin-tab="settings">Mon blog &amp; Paramètres</button>
@@ -1278,6 +1279,45 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     </div>
   </section>
 
+  <!-- Onglet : À voix haute (public/scripts/admin-voix.js) -->
+  <section class="admin-panel" id="panel-voix" data-admin-panel="voix" aria-labelledby="tab-btn-voix" hidden>
+    <div class="admin-card-block voice-intro">
+      <h2>Raconter un article à voix haute</h2>
+      <p>Parlez comme vous le feriez à une amie, aussi longtemps que vous le souhaitez : dix, vingt, trente minutes. Le blog écrit ce que vous dites, puis le range en brouillon d'article, avec vos mots. Vous n'avez plus qu'à relire, corriger et publier comme d'habitude.</p>
+      <p class="admin-form__hint voice-service" id="voix-service" hidden></p>
+    </div>
+
+    <div class="voice-recorder" id="voix-enregistreur" data-etat="pret">
+      <div class="voice-recorder__ring" id="voix-anneau" aria-hidden="true"><span></span></div>
+      <p class="voice-recorder__timer" id="voix-minuteur">0:00</p>
+      <div class="voice-recorder__actions">
+        <button type="button" class="btn btn-primary" id="voix-commencer">Commencer à raconter</button>
+        <button type="button" class="btn btn-secondary" id="voix-pause" hidden>Faire une pause</button>
+        <button type="button" class="btn btn-primary" id="voix-finir" hidden>C'est fini</button>
+      </div>
+      <p class="voice-recorder__state" id="voix-etat" role="status" aria-live="polite">Quand vous le souhaitez, appuyez sur « Commencer à raconter » : votre navigateur vous demandera la permission d'utiliser le micro.</p>
+      <div class="voice-recorder__result" id="voix-resultat" hidden></div>
+    </div>
+
+    <div class="admin-card-block voice-tips">
+      <h3>Pour que tout se passe bien</h3>
+      <ul>
+        <li>Gardez cette page ouverte et l'écran allumé pendant que vous parlez.</li>
+        <li>Faites des pauses, reprenez, corrigez-vous en parlant : le blog s'en accommode.</li>
+        <li>Un endroit calme l'aide à bien entendre chaque mot.</li>
+        <li>Si la connexion coupe, ne fermez pas la page : l'envoi reprend tout seul.</li>
+      </ul>
+      <h3>Où va votre voix</h3>
+      <p>Votre voix part de votre appareil jusqu'à l'ordinateur du blog, qui la garde. Pour écrire vos paroles, elle passe par un service en ligne (Cloudflare) qui ne la conserve pas. Le texte est ensuite mis en forme par le service de rédaction, comme les annonces. Chaque enregistrement peut être réécouté ou effacé ci-dessous.</p>
+    </div>
+
+    <div class="admin-card-block">
+      <h2>Mes enregistrements</h2>
+      <ul class="voice-list" id="voix-liste"></ul>
+      <p class="admin-empty-box" id="voix-liste-vide">Aucun enregistrement pour l'instant.</p>
+    </div>
+  </section>
+
   <!-- Onglet 2 : Éditeur visuel par blocs -->
   <section class="admin-panel" id="panel-editor" data-admin-panel="editor" aria-labelledby="tab-btn-editor" hidden>
     <form id="admin-article-form" class="admin-form" novalidate>
@@ -1286,6 +1326,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <h2 id="editor-heading-title">Composer un nouveau récit</h2>
         <p class="admin-form__hint">Remplissez les champs ci-dessous puis assemblez vos paragraphes, citations ou illustrations.</p>
       </div>
+      <div id="voix-origine" class="voice-source" hidden></div>
 
       <div class="admin-grid-2">
         <div class="admin-field">
@@ -1557,7 +1598,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     </form>
 
     <div class="admin-card-block" id="admin-keys">
-      <h2>Rédaction automatique et compte Instagram</h2>
+      <h2>Rédaction automatique, transcription et compte Instagram</h2>
       <p class="admin-form__hint">Ces clés restent sur cet ordinateur. L'Espace d'écriture peut les enregistrer ou les effacer, jamais les réafficher.</p>
       <form id="admin-key-redaction" class="admin-form">
         <h3>Rédaction automatique des annonces</h3>
@@ -1591,6 +1632,25 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
         <div class="admin-editor-actions">
           <button type="submit" class="btn btn-primary">Relier le compte</button>
           <button type="button" class="btn btn-soft" id="btn-key-instagram-delete">Délier le compte</button>
+        </div>
+      </form>
+      <form id="admin-key-transcription" class="admin-form">
+        <h3>Service qui écrit vos enregistrements (« À voix haute »)</h3>
+        <p class="admin-form__hint" id="key-transcription-status">Recherche de la clé…</p>
+        <div class="admin-grid-2">
+          <div class="admin-field">
+            <label for="key-transcription-compte">Numéro de compte Cloudflare</label>
+            <input id="key-transcription-compte" type="text" class="admin-input" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="admin-field">
+            <label for="key-transcription-jeton">Clé Cloudflare</label>
+            <input id="key-transcription-jeton" type="password" class="admin-input" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <p class="admin-form__hint">Les deux se trouvent dans le compte Cloudflare. Ils restent sur cet ordinateur, et le blog vérifie aussitôt qu'ils fonctionnent. Sans eux, les enregistrements sont gardés et attendent.</p>
+        <div class="admin-editor-actions">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <button type="button" class="btn btn-soft" id="btn-key-transcription-delete">Effacer</button>
         </div>
       </form>
     </div>
@@ -1682,6 +1742,10 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
           <h3>6. Modifier vos pages</h3>
           <p>L'onglet <strong>Mes pages</strong> permet d'écrire votre version de « Mon parcours », « Comprendre l'endométriose » et « Associations &amp; repères ». Une fois enregistrée, la mention « texte d'exemple » disparaît.</p>
         </li>
+        <li class="gesture-item">
+          <h3>7. Raconter un article à voix haute</h3>
+          <p>Dans l'onglet <strong>À voix haute</strong>, appuyez sur <strong>Commencer à raconter</strong> et parlez librement, avec des pauses si besoin. Quand vous avez fini, le blog écrit vos paroles et les range en brouillon : vous le retrouvez dans <strong>Mes articles</strong>, avec, au-dessus du texte, ce que vous avez dit mot pour mot et les passages à vérifier.</p>
+        </li>
       </ol>
     </div>
 
@@ -1760,7 +1824,7 @@ export function renderAdminPage({ site = {}, articles = [], backups = [] } = {})
     bodyHtml,
     extraStylesheet: '/styles/admin.css',
     // Les visuels des annonces se dessinent avant que l'Espace d'écriture ne s'en serve.
-    extraScript: ['/scripts/admin-visuels.js', '/scripts/admin.js'],
+    extraScript: ['/scripts/admin-visuels.js', '/scripts/admin.js', '/scripts/admin-voix.js'],
     noindex: true,
   });
 }

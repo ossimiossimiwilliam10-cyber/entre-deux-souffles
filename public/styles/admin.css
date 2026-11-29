@@ -674,3 +674,207 @@
 #tutoriel-instagram .tip-box {
   margin-bottom: 1rem;
 }
+
+/* ===== À voix haute : raconter un article de vive voix ===== */
+/* Les boutons et encadrés masqués le restent, quel que soit leur style d'affichage. */
+#panel-voix [hidden],
+.voice-source[hidden] {
+  display: none !important;
+}
+.voice-service {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid var(--accent-ochre, #8C5B24);
+  background: var(--bg-parchment, #F2EAE0);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.voice-recorder {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 2rem 1.5rem;
+  background: var(--bg-card, #FCF9F3);
+  border: 1px solid var(--border-quill, #E2D7C9);
+  border-radius: var(--radius-lg, 20px);
+  text-align: center;
+}
+
+.voice-recorder__ring {
+  --niveau: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bg-rose-support, #F6E6E2) 0 58%, transparent 59%);
+}
+
+.voice-recorder__ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent-terracotta, #9E422E);
+  border-radius: 50%;
+  opacity: 0.25;
+  transform: scale(calc(1 + var(--niveau) * 0.35));
+  transition: transform 180ms ease-out, opacity 280ms ease;
+}
+
+.voice-recorder__ring span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--accent-terracotta, #9E422E);
+  opacity: 0.85;
+  transition: opacity 280ms ease;
+}
+
+.voice-recorder[data-etat="enregistrement"] .voice-recorder__ring::before {
+  opacity: 0.6;
+}
+
+/* Une respiration lente : quatre secondes pour inspirer, six pour expirer. */
+.voice-recorder[data-etat="enregistrement"] .voice-recorder__ring span {
+  animation: voice-breath 10s ease-in-out infinite;
+}
+
+.voice-recorder[data-etat="pause"] .voice-recorder__ring span,
+.voice-recorder[data-etat="envoi"] .voice-recorder__ring span {
+  opacity: 0.4;
+}
+
+@keyframes voice-breath {
+  0%,
+  100% {
+    transform: scale(0.86);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+}
+
+.voice-recorder__timer {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.voice-recorder__actions,
+.voice-recorder__result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.voice-recorder__state {
+  max-width: 38rem;
+  margin: 0;
+  color: var(--ink-secondary, #5C534C);
+}
+
+.voice-recorder__state[data-kind="erreur"] {
+  color: var(--accent-terracotta-hover, #833423);
+}
+
+.voice-recorder__state[data-kind="attention"] {
+  color: var(--accent-ochre, #8C5B24);
+}
+
+.voice-tips ul {
+  margin: 0.25rem 0 1rem 1.25rem;
+}
+
+.voice-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-item {
+  padding: 1rem 1.1rem;
+  background: var(--bg-card, #FCF9F3);
+  border: 1px solid var(--border-quill, #E2D7C9);
+  border-radius: var(--radius-md, 14px);
+}
+
+.voice-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.voice-item__date {
+  font-weight: 600;
+}
+
+.voice-item__state {
+  color: var(--ink-secondary, #5C534C);
+  font-size: 0.92rem;
+}
+
+.voice-item__message {
+  margin: 0.5rem 0 0;
+  color: var(--accent-ochre, #8C5B24);
+  font-size: 0.92rem;
+}
+
+.voice-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.voice-item audio,
+.voice-source audio {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.voice-source {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-sage-wash, #E8EDE7);
+  border-left: 3px solid var(--accent-sage, #4E6E5D);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.voice-source__lead {
+  margin-top: 0;
+}
+
+.voice-source__check ul {
+  margin: 0.25rem 0 0.75rem 1.25rem;
+}
+
+.voice-source__text {
+  max-height: 22rem;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card, #FCF9F3);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.voice-source__listen {
+  margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-recorder[data-etat="enregistrement"] .voice-recorder__ring span {
+    animation: none;
+  }
+
+  .voice-recorder__ring::before {
+    transition: none;
+  }
+}
